@@ -1,0 +1,7 @@
+# Allow only what the Dockerfile copies, so .env and local data can never enter an image.
+*
+!pyproject.toml
+!uv.lock
+!src
+!scripts
+**/__pycache__

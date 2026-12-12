@@ -1,0 +1,49 @@
+# docker compose up --build                       API and Phoenix
+# docker compose --profile temporal up --build    adds a Temporal dev server and the worker
+#
+# Ports are published on this machine only, because /chat has no login.
+services:
+  phoenix:
+    image: arizephoenix/phoenix:version-20.6.0
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+    volumes:
+      - phoenix:/mnt/data
+    ports:
+      - "127.0.0.1:6006:6006"
+
+  api:
+    build: .
+    env_file: .env
+    environment: &app
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006
+      TRACING_WAIT_SECONDS: "90" # Phoenix can take a minute to start
+      TAU2_DATA_DIR: /app/data
+      API_DB_PATH: /var/lib/support-agent/threads.sqlite
+      TEMPORAL_ADDRESS: temporal:7233
+    volumes:
+      - threads:/var/lib/support-agent
+    ports:
+      - "127.0.0.1:8000:8080"
+    depends_on: [phoenix]
+
+  temporal:
+    profiles: [temporal]
+    image: temporalio/temporal:1.10.2
+    command: server start-dev --ip 0.0.0.0
+    ports:
+      - "127.0.0.1:7233:7233"
+      - "127.0.0.1:8233:8233"
+
+  worker:
+    profiles: [temporal]
+    build: .
+    command: python -m support_agent.temporal.worker
+    env_file: .env
+    environment: *app
+    depends_on: [phoenix, temporal]
+    restart: on-failure # the worker exits if Temporal is not up yet
+
+volumes:
+  phoenix:
+  threads:

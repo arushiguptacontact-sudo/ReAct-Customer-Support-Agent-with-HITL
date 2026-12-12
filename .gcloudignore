@@ -1,0 +1,13 @@
+# What `gcloud builds submit` must not upload. Keep .env first: it holds API keys.
+.env
+.git
+.venv
+.claude
+data
+results
+var
+docs
+tests
+__pycache__
+.pytest_cache
+.ruff_cache
