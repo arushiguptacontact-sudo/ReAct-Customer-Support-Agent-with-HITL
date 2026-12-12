@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "support-agent"
+version = "0.1.0"
+description = "ReAct customer-support agent with guardrails, human approval and tracing, evaluated on tau2-bench"
+requires-python = ">=3.12,<3.14"  # upper bound comes from tau2
+dependencies = [
+    "langgraph",
+    "langchain-openai",
+    "langchain-mcp-adapters",
+    "mcp",
+    "fastapi",
+    "jsonschema",
+    "uvicorn",
+    "pydantic-settings",
+    "arize-phoenix-otel",
+    "openinference-instrumentation-langchain",
+    "tau2",
+    "langgraph-checkpoint-sqlite>=3.2.0",
+]
+
+[project.optional-dependencies]
+temporal = ["temporalio"]
+
+[dependency-groups]
+dev = [
+    "arize-phoenix",  # local trace server and UI; the agent itself only needs the otel client
+    "pytest",
+    "ruff",
+    "temporalio>=1.38.0",
+]
+
+[tool.uv.sources]
+tau2 = { git = "https://github.com/sierra-research/tau2-bench", tag = "v2.0.0" }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/support_agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+markers = ["temporal_server: downloads and runs a Temporal dev server"]
+addopts = "-m 'not temporal_server'"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
