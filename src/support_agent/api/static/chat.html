@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support desk · Customer</title>
+  <link rel="stylesheet" href="/static/ui.css">
+  <script type="module" src="/static/chat.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <h1>Support desk <small>ReAct agent · human sign-off</small></h1>
+    <nav aria-label="Pages">
+      <a href="/" aria-current="page">Customer</a>
+      <a href="/review">Review desk</a>
+    </nav>
+  </header>
+
+  <ol class="loop" aria-label="How each request is handled">
+    <li>Agent<span>reasons, picks a tool</span></li>
+    <li>Guardrails<span>code checks every call</span></li>
+    <li class="human">Human<span>signs off irreversible actions</span></li>
+    <li>Tools<span>act, then the agent decides again</span></li>
+  </ol>
+
+  <main>
+    <p class="eyebrow">Customer view</p>
+    <p class="lede">Ask for something the store can do. Lookups happen straight away. Anything that moves money or cannot be undone waits for a person on the review desk.</p>
+
+    <div class="chat-layout">
+      <section class="panel transcript" aria-label="Conversation">
+        <header>
+          <span class="tag" id="domain-tag">retail</span>
+          <span class="mono" id="thread-label">New conversation</span>
+          <button class="button quiet" id="restart" type="button">New conversation</button>
+        </header>
+        <div class="lines" id="lines" aria-live="polite"></div>
+        <form class="compose" id="compose">
+          <label class="visually-hidden" for="message">Message</label>
+          <textarea id="message" name="message" rows="2" maxlength="4000" placeholder="Type a message, or pick an example" required></textarea>
+          <button class="button" id="send" type="submit">Send</button>
+        </form>
+      </section>
+
+      <aside class="side">
+        <section>
+          <h2>Domain</h2>
+          <div class="domains" role="radiogroup" aria-label="Domain">
+            <label><input type="radio" name="domain" value="retail" checked><span>Retail</span></label>
+            <label><input type="radio" name="domain" value="airline"><span>Airline</span></label>
+            <label><input type="radio" name="domain" value="telecom"><span>Telecom</span></label>
+          </div>
+        </section>
+        <section>
+          <h2>Try this</h2>
+          <div id="examples"></div>
+        </section>
+        <section>
+          <h2>What to watch</h2>
+          <p>When the agent needs sign-off, the <b>Human</b> step above lights up and the conversation pauses. Open the review desk in another window to decide.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

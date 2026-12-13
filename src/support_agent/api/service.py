@@ -50,7 +50,7 @@ class Thread(BaseModel):
 
     thread_id: str
     domain: Domain
-    status: Literal["replied", "pending_approval"]
+    status: Literal["replied", "pending_approval", "working"]
     messages: list[ChatLine]
 
 
@@ -102,7 +102,12 @@ class ConversationService:
             return thread
 
     async def get(self, thread_id: str) -> Thread:
-        return await self._thread(thread_id, await self._domain(thread_id))
+        thread = await self._thread(thread_id, await self._domain(thread_id))
+        # Mid-turn, for example while the agent answers after a review, nothing is pending yet
+        # the reply is not written. Say so, or a client polling for the reply would stop early.
+        if self._locks[thread_id].locked() and thread.status == "replied":
+            thread.status = "working"
+        return thread
 
     async def pending(self) -> list[PendingApproval]:
         rows = await self._fetch("SELECT id, domain FROM threads WHERE pending = 1")

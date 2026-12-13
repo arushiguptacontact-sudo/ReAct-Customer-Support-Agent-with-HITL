@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support desk · Review</title>
+  <link rel="stylesheet" href="/static/ui.css">
+  <script type="module" src="/static/review.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <h1>Support desk <small>ReAct agent · human sign-off</small></h1>
+    <nav aria-label="Pages">
+      <a href="/">Customer</a>
+      <a href="/review" aria-current="page">Review desk</a>
+    </nav>
+  </header>
+
+  <ol class="loop" aria-label="How each request is handled">
+    <li>Agent<span>reasons, picks a tool</span></li>
+    <li>Guardrails<span>code checks every call</span></li>
+    <li class="human">Human<span>that's you</span></li>
+    <li>Tools<span>act, then the agent decides again</span></li>
+  </ol>
+
+  <main>
+    <section class="panel signin" id="signin" hidden>
+      <h2>Reviewer sign-in</h2>
+      <p>Enter the reviewer key (<span class="mono">REVIEWER_API_KEY</span> in <span class="mono">.env</span>). It stays in this browser tab only.</p>
+      <form id="signin-form">
+        <label class="field"><span>Reviewer key</span><input id="key" type="password" autocomplete="off" required></label>
+        <label class="field"><span>Your name, for the record</span><input id="name" maxlength="100" required></label>
+        <button class="button" type="submit">Open the desk</button>
+      </form>
+      <div id="signin-error"></div>
+    </section>
+
+    <section id="desk" hidden>
+      <div class="desk-head">
+        <div>
+          <p class="eyebrow">Review desk</p>
+          <h2><span class="count" id="count">0</span> waiting</h2>
+        </div>
+        <div class="meta">
+          <span>Signed in as <b id="who"></b></span>
+          <button class="button quiet" id="signout" type="button">Sign out</button>
+        </div>
+      </div>
+      <div id="desk-error"></div>
+      <div class="queue" id="queue" aria-live="polite"></div>
+      <section class="log" id="log" hidden>
+        <h3>Decided in this session</h3>
+        <ol id="log-list"></ol>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
