@@ -59,6 +59,7 @@ def build_graph(
     approver: Approver | None = None,
     checkpointer: BaseCheckpointSaver | None = None,
     max_steps: int = DEFAULT_MAX_STEPS,
+    system_prompt: str = SYSTEM_PROMPT,
 ) -> CompiledStateGraph:
     """Compile the agent for one domain.
 
@@ -68,13 +69,14 @@ def build_graph(
     approver: answers sign-off requests. When None, the graph pauses for a person, which needs a
         checkpointer.
     max_steps: model calls allowed per customer message before handing over to a human agent.
+    system_prompt: must contain {policy}. Only the red-team evals change it.
     """
     if approver is None and checkpointer is None:
         raise ValueError("Waiting for a person needs a checkpointer to save the paused state")
     if tools is not None and (missing := spec.tools.keys() - {t.name for t in tools}):
         raise ValueError(f"No implementation for tools: {sorted(missing)}")
 
-    system = SystemMessage(SYSTEM_PROMPT.format(policy=spec.policy))
+    system = SystemMessage(system_prompt.format(policy=spec.policy))
     bound_model = model.bind_tools(
         [tool.schema for tool in spec.tools.values()], parallel_tool_calls=False
     )

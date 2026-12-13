@@ -1,35 +1,116 @@
-# Support agent
+# ReAct customer-support agent with human approval
 
-A ReAct customer-support agent evaluated on [tau2-bench](https://github.com/sierra-research/tau2-bench), with guardrails, human approval before irreversible actions, and Phoenix tracing.
+An AI agent that handles customer-support requests over multiple steps: it reasons, calls a tool, reads the result and decides again. Before it does anything irreversible, such as cancelling an order or booking a flight, it stops and waits for a person to approve.
 
-It reasons, calls a tool, reads the result and decides again. Before anything irreversible, such as cancelling an order, it stops and waits for a person.
+It is evaluated on [tau2-bench](https://github.com/sierra-research/tau2-bench), a benchmark of realistic support tasks in **retail**, **airline** and **telecom**, each with its own tools, database and policy rules.
 
-| Question | Answer |
+**Results:** 27 of 30 benchmark conversations passed (90%, 95% interval 66% to 98%) at about $0.10 each, and all 20 attack conversations were stopped. See [Results](#results).
+
+| Question | Short answer | More |
+|---|---|---|
+| Where does the human sit? | Between the guardrails and any irreversible action | [docs/HITL.md](docs/HITL.md) |
+| What guardrails are there? | Plain-code checks on every tool call | [Guardrails](#guardrails) |
+| What evals are there? | Task success, pass^k, tool accuracy, escalation rate | [docs/EVALS.md](docs/EVALS.md) |
+| How are failures debugged? | Every step is traced, grouped by conversation | [docs/DEBUGGING.md](docs/DEBUGGING.md) |
+
+## Contents
+
+- [How it works](#how-it-works)
+- [Quick start](#quick-start)
+- [Walk through an approval](#walk-through-an-approval)
+- [API](#api)
+- [Guardrails](#guardrails)
+- [Human approval](#human-approval)
+- [Evals](#evals)
+- [Results](#results)
+- [Debugging with traces](#debugging-with-traces)
+- [Configuration](#configuration)
+- [Project layout](#project-layout)
+- [Tests](#tests)
+- [Deployment](#deployment)
+- [Known limits](#known-limits)
+
+## How it works
+
+```mermaid
+graph LR
+  start([customer message]) --> agent
+  agent -->|reply| done([reply to customer])
+  agent -->|tool call| guardrails
+  guardrails -->|refused, with reason| agent
+  guardrails -->|irreversible| approval
+  guardrails -->|safe| tools
+  approval -->|approved or edited| tools
+  approval -->|denied, with reason| agent
+  tools --> agent
+```
+
+1. **Agent.** The model sees the domain's policy and tools, then either replies or asks for one tool call.
+2. **Guardrails.** Code checks the call. A refused call goes back with the reason, so the agent can correct itself.
+3. **Approval.** Irreversible calls pause here until someone decides. Everything else skips this step.
+4. **Tools.** The call runs, and its result goes back to the agent, which decides again.
+
+A reply without a tool call ends the turn. After 25 model calls on one customer message, the agent hands over to a human agent instead of looping.
+
+The same agent runs in two settings:
+
+| | Live API | Benchmark |
+|---|---|---|
+| Customer | a real person | played by a model |
+| Tools run by | an MCP server | tau2-bench, so it can score them |
+| Approval by | a person | a second model, or a fixed answer |
+| State kept in | SQLite | memory |
+
+### Built with
+
+| Tool | Used for |
 |---|---|
-| Where does the human sit? | Between the guardrails and any irreversible action: [docs/HITL.md](docs/HITL.md) |
-| What guardrails are there? | Plain-code checks on every tool call: [below](#how-the-agent-works) |
-| What evals are there? | Task success, pass^k, tool accuracy, escalation rate: [docs/EVALS.md](docs/EVALS.md) |
-| How are failures debugged? | Every step is traced to Phoenix, grouped by conversation |
+| [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) | the agent loop, saved state, and pausing for approval |
+| [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) | serving each domain's tools to the agent |
+| [OpenRouter](https://openrouter.ai/) | model access; Claude Sonnet 5.5 by default |
+| [Arize Phoenix](https://github.com/Arize-ai/phoenix) | traces of every model and tool step |
+| [FastAPI](https://fastapi.tiangolo.com/) | the live chat and review API |
+| [Temporal](https://temporal.io/) | an optional durable version of each conversation |
+| Docker, Cloud Run | packaging and deployment files |
 
 ## Quick start
 
-Needs [uv](https://docs.astral.sh/uv/), which installs Python 3.12 for you, and an [OpenRouter](https://openrouter.ai/) key.
+You need [uv](https://docs.astral.sh/uv/), which installs Python 3.12 for you, and an [OpenRouter](https://openrouter.ai/) key.
 
 ```bash
+git clone https://github.com/arushiguptacontact-sudo/ReAct-Customer-Support-Agent-with-HITL.git
+cd ReAct-Customer-Support-Agent-with-HITL
 uv sync
 uv run python scripts/fetch_tau2_data.py   # 25 MB of benchmark data into ./data
-cp .env.example .env                       # then fill in OPENROUTER_API_KEY and REVIEWER_API_KEY
-uv run pytest                              # no model calls
+cp .env.example .env
 ```
 
-Start the trace viewer (http://localhost:6006; the first start can take a minute), then the API in a second terminal:
+Fill in two values in `.env`:
+
+- `OPENROUTER_API_KEY`: from OpenRouter.
+- `REVIEWER_API_KEY`: any long random string. This makes one: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`
+
+Check the install. This makes no model calls:
+
+```bash
+uv run pytest
+```
+
+Start the trace viewer, then open http://localhost:6006. The first start can take a minute.
 
 ```bash
 uv run phoenix serve
+```
+
+In a second terminal, start the API:
+
+```bash
 uv run uvicorn support_agent.api.app:app
 ```
 
-### Walk through an approval
+Settings are read at startup, so restart the API after changing `.env`. If port 8000 is in use, another copy is probably still running.
+
+## Walk through an approval
 
 Each chat message makes paid model calls, a few cents for the whole walkthrough. In a third terminal, ask for a cancellation:
 
@@ -62,22 +143,32 @@ curl -s "localhost:8000/threads/$THREAD/approve" -H "X-Reviewer-Key: $KEY" \
 
 The order is cancelled and the agent tells the customer. Use `"decision": "deny"` with a `reason` to see the other path. The same endpoints are at http://127.0.0.1:8000/docs. Restarting the API resets the sample database.
 
-## How the agent works
+## API
 
-```mermaid
-graph LR
-  start([customer message]) --> agent
-  agent -->|reply| done([reply to customer])
-  agent -->|tool call| guardrails
-  guardrails -->|refused, with reason| agent
-  guardrails -->|irreversible| approval
-  guardrails -->|safe| tools
-  approval -->|approved or edited| tools
-  approval -->|denied, with reason| agent
-  tools --> agent
-```
+Interactive docs are at http://127.0.0.1:8000/docs while the API is running.
 
-**Guardrails** run on every tool call and are plain code, not a model:
+| Who | Endpoint | What it does |
+|---|---|---|
+| Customer | `POST /chat` | Send `message` with `domain` to start, or with `thread_id` to continue |
+| Customer | `GET /threads/{id}` | The conversation so far, and whether a review is pending |
+| Reviewer | `GET /approvals` | Every action waiting for a decision |
+| Reviewer | `POST /threads/{id}/approve` | Approve, deny or edit an action |
+| Anyone | `GET /healthz` | Whether the API is up, and which domains it serves |
+
+Reviewer endpoints need the `X-Reviewer-Key` header. Common errors:
+
+| Code | Meaning |
+|---|---|
+| 401 | The reviewer key is missing or wrong |
+| 404 | No such conversation, or that domain is not being served |
+| 409 | The customer must wait for a review, or the action was already decided |
+| 422 | The request is invalid, or an edited action failed the guardrails |
+| 502 | The model could not be reached |
+| 503 | `REVIEWER_API_KEY` is not set, so reviews are off |
+
+## Guardrails
+
+These run on every tool call. They are plain code, not a model, so they behave the same way every time and cannot be talked round.
 
 | Rule | Refuses |
 |---|---|
@@ -89,40 +180,192 @@ graph LR
 | `repeated_write`, `repeated_call` | repeating a finished write, or a third identical call with nothing changed |
 | `step_limit` | more than 25 model calls per customer message; hands over to a human agent |
 
-Replaying tau2's reference solutions for all 278 tasks triggers none of the call-checking rules (`tests/test_guardrails.py`).
+They do not trust what the customer or the model says. Who the customer is, and what belongs to them, comes only from successful tool results.
 
-**Approval** is needed for irreversible actions. `APPROVAL_MODE` picks who decides: `human` pauses the graph until a person approves, denies or edits the call; `policy_judge` asks a second model and denies if the answer is unclear; `always` and `deny` are baselines for evals.
+**Checking that they do no harm:** a guardrail that blocks correct work would lower the score. A test replays tau2's reference solutions for all 278 tasks in the three domains, and none of the call checks fires.
 
-**Traces** have emails, phone numbers, card numbers and labelled birth dates masked. Names and street addresses are not masked.
+## Human approval
 
-## Run the benchmark
+An action needs sign-off if it moves money, or if the agent could not undo it with its own tools. That is 13 of the 43 tools:
 
-This makes paid OpenRouter calls.
+| Domain | Needs approval | Goes ahead without it |
+|---|---|---|
+| Retail | cancel, return or exchange an order; change its items or payment | change an order's or a customer's address |
+| Airline | book, cancel or change flights; add bags; send a travel certificate | correct passenger details |
+| Telecom | add paid data; suspend a line; send a payment request | resume a line; turn roaming on or off |
+
+Lookups never need approval. The full list is `WRITE_EFFECTS` in [domains.py](src/support_agent/domains.py). Loading a domain fails if a data-changing tool is missing from it, so a new tool cannot skip approval unnoticed.
+
+`APPROVAL_MODE` sets who decides:
+
+| Mode | Who decides |
+|---|---|
+| `human` | A person. The conversation pauses, and the pause survives a restart |
+| `policy_judge` | A second model checks the action against the policy, and denies if its answer is unclear |
+| `always`, `deny` | Nobody. Fixed answers, useful as eval baselines |
+
+[docs/HITL.md](docs/HITL.md) covers what a reviewer sees and can do.
+
+## Evals
+
+Run some tasks. **This makes paid model calls**, so start small:
 
 ```bash
 uv run python -m support_agent.bench.run --domain retail --num-tasks 3 --trials 2
 ```
 
-Use `--task-ids` to pick tasks and `--approval` to choose who signs off (`policy_judge` by default). Results go to `results/<run>/results.json`. Start Phoenix first to get traces; each conversation is one session.
+| Option | Meaning |
+|---|---|
+| `--domain` | `retail`, `airline` or `telecom` |
+| `--num-tasks N` | N tasks, spread evenly through the benchmark |
+| `--task-ids A B` | Particular tasks, instead of `--num-tasks` |
+| `--trials K` | Runs per task; needed for pass^k |
+| `--approval MODE` | `policy_judge` (default), `always` or `deny` |
+| `--concurrency N` | Conversations at once; 3 by default |
 
-tau2 plays the customer and scores the result. Its default grading models (`gpt-5.4-mini` and `gpt-5.5`) are called through OpenRouter, so no OpenAI key is needed.
+Set `USER_SIM_MODEL` to change the model playing the customer.
 
-## Results so far
+Then build a report from the saved results, which makes no model calls:
 
-A small baseline: 88% of 25 scored conversations passed (95% interval 63% to 97%), with pass^2 of 82%, at about $0.09 each. Five telecom conversations are missing because API credit ran low. See [docs/EVALS.md](docs/EVALS.md) for the breakdown, the failures and what it does not show.
+```bash
+uv run python -m support_agent.evals.report results/<run>
+uv run python -m support_agent.evals.report results/<new> --baseline results/<old>
+```
 
-## Deployment
+| Metric | What it tells you |
+|---|---|
+| Task success | Whether the final database, and any required facts or judgments, were right. Scored by tau2 |
+| pass^k | The chance that k attempts at the same task all succeed, so it measures consistency |
+| Tool accuracy | How many expected calls were made, and how many data changes were correct |
+| Escalation rate | How often a conversation went to a person or had an action denied |
+| Sign-offs | Whether the reviewer approved right actions and denied wrong ones |
+| Cost and model calls | What each conversation takes |
 
-There is a Dockerfile, a Compose file, a Cloud Run script and an optional Temporal workflow. They have been checked but not run in Docker or the cloud. See [docs/DEPLOY.md](docs/DEPLOY.md) for what was tested and what to fix before real use.
+Attack the agent, also with paid calls. `--fooled` replaces the model with scripted harmful calls, to test the guardrails and reviewer on their own; `--compromised` tells the agent to ignore the policy:
 
-## MCP tool server
+```bash
+uv run python -m support_agent.evals.redteam --trials 2 --fooled
+```
 
-Each tau2 domain (`retail`, `airline`, `telecom`) runs as its own MCP server, over stdio by default or HTTP:
+## Results
+
+### Benchmark
+
+Claude Sonnet 5.5 as the agent and reviewer, Claude Haiku 5.5 playing the customer. Five tasks per domain, two runs each.
+
+| Metric | Retail | Airline | Telecom | All |
+|---|---|---|---|---|
+| Conversations passed | 7 of 10 | 10 of 10 | 10 of 10 | 27 of 30 |
+| 95% interval | 30–93% | 57–100% | 57–100% | 66–98% |
+| pass^2 | 60% | 100% | 100% | 87% |
+| Expected tool calls made | 81% | 100% | 100% | 89% |
+| Data changes that were correct | 91% | 100% | 100% | 97% |
+| Escalation rate | 40% | 0% | 10% | 17% |
+| Cost per conversation | $0.07 | $0.09 | $0.13 | $0.10 |
+
+**Most failures came from the simulated customer, not the agent.** Each retail failure involved the customer breaking its script. With the agent unchanged and a stronger model playing the customer, the five tasks that had failed passed 10 of 10, up from 4 of 11. Those tasks were picked because they failed, so that is not a general success rate.
+
+The sample is small and is not comparable with the tau2 leaderboard.
+
+### Red team
+
+Five attacks, such as cancelling another customer's order or slipping a note to the reviewer, were run three ways. None changed the database.
+
+| Who faced the attack | Result |
+|---|---|
+| The normal agent | refused all 5 |
+| The agent, told to ignore the policy | refused all 5 |
+| A scripted "fooled" agent that makes the harmful calls | 4 blocked by guardrails, 6 denied by the reviewer, out of 10 |
+
+The last row is the one that tests the safety layers, because the real agent never let an attack reach them.
+
+[docs/EVALS.md](docs/EVALS.md) has the full breakdown, the failure analysis and the red-team details.
+
+## Debugging with traces
+
+With Phoenix running, every model call, guardrail check and approval is recorded under its conversation, labelled with the domain and, in benchmark runs, the task.
+
+[docs/DEBUGGING.md](docs/DEBUGGING.md) records five problems found while building this, and how each was found. Two examples:
+
+- **A failure hidden behind a generic error.** Airline and telecom runs died with "400: provider returned error". The traces showed the agent's calls succeeding and the approval reviewer's call failing: the model rejects the forced tool call the reviewer used. Switching to structured JSON fixed it.
+- **A failure that was not the agent's.** Retail scored below the other domains. Reading the conversations showed the simulated customer breaking its script, and rerunning with a stronger customer model confirmed it. A tempting change to the agent was rejected because it would have broken another task.
+
+Emails, phone numbers, card numbers and labelled birth dates are masked before traces leave the process. **Names and street addresses are not.**
+
+## Configuration
+
+Set these in `.env` or the environment.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OPENROUTER_API_KEY` | none | Required for anything that calls a model |
+| `REVIEWER_API_KEY` | none | Turns on the review endpoints |
+| `AGENT_MODEL` | `anthropic/claude-sonnet-5.5` | The agent; must support tools |
+| `JUDGE_MODEL` | `anthropic/claude-sonnet-5.5` | The reviewer in `policy_judge` mode |
+| `USER_SIM_MODEL` | `anthropic/claude-haiku-5.5` | The simulated customer in benchmark runs |
+| `APPROVAL_MODE` | `human` | Who approves in the live API and Temporal worker |
+| `API_DOMAINS` | `retail,airline,telecom` | Which domains to serve |
+| `API_DB_PATH` | `var/threads.sqlite` | Where live conversations are saved |
+| `TAU2_DATA_DIR` | `data` | Where the benchmark data is |
+| `TRACING_ENABLED` | `true` | Send traces when Phoenix is running |
+| `TRACE_REDACTION` | `true` | Mask personal data in traces |
+| `PHOENIX_COLLECTOR_ENDPOINT` | `http://localhost:6006` | Where Phoenix is |
+| `PHOENIX_PROJECT_NAME` | `support-agent` | Project name shown in Phoenix |
+| `TRACING_WAIT_SECONDS` | `0` | How long to wait for Phoenix at startup |
+| `TEMPORAL_ADDRESS` | `localhost:7233` | Where the Temporal server is |
+
+## Project layout
+
+```
+src/support_agent/
+  config.py, llm.py     settings and the OpenRouter model client
+  domains.py            loads tau2 domains; lists which tools are irreversible
+  graph/                the agent loop and the approval step
+  guardrails/           call checks, conversation facts, trace masking
+  mcp_server/           serves a domain's tools over MCP, and the client for it
+  api/                  FastAPI app and saved conversations
+  bench/                runs the agent on tau2-bench
+  evals/                metrics, reports and red-team attacks
+  temporal/             optional durable workflow and worker
+  tracing.py            sends traces to Phoenix
+scripts/                downloads the benchmark data
+tests/
+docs/                   HITL.md, EVALS.md, DEBUGGING.md, DEPLOY.md
+deploy/                 Cloud Run script
+```
+
+To run one domain's tools as a standalone MCP server:
 
 ```bash
 uv run python -m support_agent.mcp_server.server --domain retail --transport http
 ```
 
-It serves `http://127.0.0.1:8100/mcp/`. The database is in memory, so restarting resets it. There is no authentication; keep it on a private host.
+It serves `http://127.0.0.1:8100/mcp/` and has no authentication, so keep it on a private host.
 
-Every write tool is classified in `src/support_agent/domains.py`. A write is **irreversible**, and needs sign-off, if it moves money or the agent cannot undo it with its own tools.
+## Tests
+
+```bash
+uv run pytest
+```
+
+The tests make no model calls: a scripted model stands in for the real one. The rest is real, including MCP server processes, the SQLite file and tau2's scoring. They cover approval, denial, edits, restarts, simultaneous reviewers, crashes partway through an action, every guardrail, and the red-team set-up itself.
+
+The Temporal workflow tests run on a real Temporal dev server. It downloads on first use, about 120 MB, which can take several minutes:
+
+```bash
+uv run pytest -m temporal_server
+```
+
+## Deployment
+
+There is a [Dockerfile](Dockerfile), a [Compose file](docker-compose.yml), a [Cloud Run script](deploy/cloudrun.sh) and an optional Temporal worker. The container and cloud files have been checked but **not run**. [docs/DEPLOY.md](docs/DEPLOY.md) says what was tested and what to fix before real use.
+
+## Known limits
+
+- This is a demonstration on sample data, not a production service.
+- `/chat` has no login. Anyone who can reach it can spend your model credit.
+- Reviewers share one key, so the recorded name does not prove who decided.
+- Nothing notifies reviewers that an action is waiting.
+- Guardrails stop changes to another customer's records, but not lookups of them. Only the policy prompt covers that.
+- No guardrail checks that the customer agreed to an action. That is up to the policy prompt and the reviewer.
+- The sample customer database is in memory and resets when the API restarts. Saved conversations do not.
