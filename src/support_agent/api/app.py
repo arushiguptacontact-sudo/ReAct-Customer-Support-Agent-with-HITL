@@ -1,19 +1,22 @@
-"""HTTP API for live conversations.
+"""HTTP API for live conversations, and the two pages that use it.
 
     uv run uvicorn support_agent.api.app:app
 
-Customers use /chat and /threads/{id}. Reviewers use /approvals and /threads/{id}/approve with the
-X-Reviewer-Key header, so a customer cannot approve their own request.
+Customers use / (the chat page), /chat and /threads/{id}. Reviewers use /review (the review desk),
+/approvals and /threads/{id}/approve with the X-Reviewer-Key header, so a customer cannot approve
+their own request.
 """
 
 import secrets
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated, Any
 
 import openai
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel, Field, model_validator
 
@@ -31,6 +34,19 @@ from support_agent.domains import Domain
 from support_agent.graph.approval import ApprovalDecision
 from support_agent.llm import get_llm
 from support_agent.tracing import shutdown_tracing, start_tracing_if_available
+
+STATIC = Path(__file__).parent / "static"
+
+# The pages load nothing from elsewhere and run no inline script, so even text that slipped into
+# the page as HTML could not run code or send data out. /docs is left alone: it loads from a CDN.
+PAGE_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
+        "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 
 
 class ChatRequest(BaseModel):
@@ -102,6 +118,23 @@ def create_app(
         """Approve, deny or edit the waiting action."""
         decision = ApprovalDecision(**body.model_dump(exclude={"request_id"}))
         return await conversations.decide(thread_id, body.request_id, decision)
+
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    @app.middleware("http")
+    async def page_headers(request: Request, call_next: Callable) -> Any:
+        response = await call_next(request)
+        if request.url.path in ("/", "/review") or request.url.path.startswith("/static/"):
+            response.headers.update(PAGE_HEADERS)
+        return response
+
+    @app.get("/", include_in_schema=False)
+    async def chat_page() -> FileResponse:
+        return FileResponse(STATIC / "chat.html")
+
+    @app.get("/review", include_in_schema=False)
+    async def review_page() -> FileResponse:
+        return FileResponse(STATIC / "review.html")
 
     @app.get("/healthz")
     async def healthz(conversations: Service) -> dict[str, Any]:

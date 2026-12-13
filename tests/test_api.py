@@ -169,6 +169,21 @@ def test_simultaneous_reviews_apply_one(serve):
         assert sorted(r.status_code for r in responses) == [200, 409]
 
 
+def test_status_says_working_while_the_agent_is_mid_turn(serve):
+    """A page polling for the reply must not stop while the agent is still writing it."""
+    with serve([AIMessage("Hi")]) as client:
+        thread = start(client)
+        url = f"/threads/{thread['thread_id']}"
+        assert client.get(url).json()["status"] == "replied"
+        lock = client.app.state.service._locks[thread["thread_id"]]
+        client.portal.call(lock.acquire)
+        try:
+            assert client.get(url).json()["status"] == "working"
+        finally:
+            lock.release()
+        assert client.get(url).json()["status"] == "replied"
+
+
 def test_customer_must_wait_for_the_review(serve):
     with serve([*cancel_script(), DONE, AIMessage("Anything else?")]) as client:
         thread = start(client)

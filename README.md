@@ -17,6 +17,7 @@ It is evaluated on [tau2-bench](https://github.com/sierra-research/tau2-bench), 
 
 - [How it works](#how-it-works)
 - [Quick start](#quick-start)
+- [The UI](#the-ui)
 - [Walk through an approval](#walk-through-an-approval)
 - [API](#api)
 - [Guardrails](#guardrails)
@@ -110,6 +111,23 @@ uv run uvicorn support_agent.api.app:app
 
 Settings are read at startup, so restart the API after changing `.env`. If port 8000 is in use, another copy is probably still running.
 
+## The UI
+
+With the API running, open two windows side by side:
+
+- **Customer:** http://127.0.0.1:8000/ to chat. Pick a domain and an example request.
+- **Review desk:** http://127.0.0.1:8000/review. Sign in with your `REVIEWER_API_KEY` and a name.
+
+When the agent needs sign-off, the **Human** step in the strip along the top lights up on both pages. The customer's conversation pauses with a "Held" stamp, and the action appears on the review desk with its details and the recent conversation. Approve, deny with a reason, or edit the arguments, and the customer sees the agent's reply.
+
+| Customer, waiting for a review | Review desk |
+|---|---|
+| ![Customer page with an order cancellation held for review](docs/images/customer-held.jpg) | ![Review desk showing a pending data purchase](docs/images/review-desk.jpg) |
+
+The pages are plain HTML and JavaScript served by the API, with no build step and nothing loaded from other sites. The reviewer key is kept only for the browser tab. A strict Content-Security-Policy stops the pages running any script but their own.
+
+The example requests come from the tau2 sample data. Each example costs a few cents in model calls.
+
 ## Walk through an approval
 
 Each chat message makes paid model calls, a few cents for the whole walkthrough. In a third terminal, ask for a cancellation:
@@ -149,8 +167,10 @@ Interactive docs are at http://127.0.0.1:8000/docs while the API is running.
 
 | Who | Endpoint | What it does |
 |---|---|---|
+| Customer | `GET /` | The chat page |
+| Reviewer | `GET /review` | The review desk |
 | Customer | `POST /chat` | Send `message` with `domain` to start, or with `thread_id` to continue |
-| Customer | `GET /threads/{id}` | The conversation so far, and whether a review is pending |
+| Customer | `GET /threads/{id}` | The conversation so far, and its status: `replied`, `pending_approval` or `working` |
 | Reviewer | `GET /approvals` | Every action waiting for a decision |
 | Reviewer | `POST /threads/{id}/approve` | Approve, deny or edit an action |
 | Anyone | `GET /healthz` | Whether the API is up, and which domains it serves |
@@ -323,7 +343,7 @@ src/support_agent/
   graph/                the agent loop and the approval step
   guardrails/           call checks, conversation facts, trace masking
   mcp_server/           serves a domain's tools over MCP, and the client for it
-  api/                  FastAPI app and saved conversations
+  api/                  FastAPI app, saved conversations, and the two pages (api/static)
   bench/                runs the agent on tau2-bench
   evals/                metrics, reports and red-team attacks
   temporal/             optional durable workflow and worker
