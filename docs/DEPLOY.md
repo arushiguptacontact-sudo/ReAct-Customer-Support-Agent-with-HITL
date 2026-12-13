@@ -6,8 +6,7 @@
 | `Dockerfile` | Linted. Its install steps and start command were followed by hand on macOS; the image has not been built |
 | `docker-compose.yml` | Checked against the Compose schema; not run |
 | `deploy/cloudrun.sh` | Passes ShellCheck; not run |
-| Temporal model and tool steps | Tested without a server |
-| Temporal workflow | Loads in Temporal's sandbox; **not yet run on a Temporal server** |
+| Temporal workflow | Tested on a local Temporal dev server (`uv run pytest -m temporal_server`) |
 
 ## Docker Compose
 
