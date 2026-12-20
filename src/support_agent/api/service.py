@@ -71,12 +71,23 @@ class ConversationService:
     def domains(self) -> list[Domain]:
         return list(self._graphs)
 
-    async def start(self, domain: Domain, text: str) -> Thread:
+    async def start(self, domain: Domain, text: str, owner: str | None = None) -> Thread:
         if domain not in self._graphs:
             raise ThreadNotFoundError(f"The {domain} domain is not being served")
         thread_id = str(uuid.uuid4())
-        await self._execute("INSERT INTO threads VALUES (?, ?, 0)", thread_id, domain.value)
+        await self._execute(
+            "INSERT INTO threads (id, domain, pending, owner) VALUES (?, ?, 0, ?)",
+            thread_id,
+            domain.value,
+            owner,
+        )
         return await self.send(thread_id, text)
+
+    async def check_owner(self, thread_id: str, owner: str | None) -> None:
+        """Act as if another customer's conversation does not exist."""
+        rows = await self._fetch("SELECT owner FROM threads WHERE id = ?", thread_id)
+        if not rows or rows[0][0] != owner:
+            raise ThreadNotFoundError(f"No conversation {thread_id}")
 
     async def send(self, thread_id: str, text: str) -> Thread:
         domain = await self._domain(thread_id)
@@ -196,8 +207,12 @@ async def open_service(
         await saver.setup()
         await saver.conn.execute(
             "CREATE TABLE IF NOT EXISTS threads "
-            "(id TEXT PRIMARY KEY, domain TEXT NOT NULL, pending INTEGER NOT NULL)"
+            "(id TEXT PRIMARY KEY, domain TEXT NOT NULL, pending INTEGER NOT NULL, owner TEXT)"
         )
+        async with saver.conn.execute("PRAGMA table_info(threads)") as cursor:
+            columns = [row[1] for row in await cursor.fetchall()]
+        if "owner" not in columns:  # a database from before logins
+            await saver.conn.execute("ALTER TABLE threads ADD COLUMN owner TEXT")
         await saver.conn.commit()
 
         graphs = {}

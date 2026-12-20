@@ -115,7 +115,7 @@ Settings are read at startup, so restart the API after changing `.env`. If port 
 
 With the API running, open two windows side by side:
 
-- **Customer:** http://127.0.0.1:8000/ to chat. Pick a domain and an example request.
+- **Customer:** http://127.0.0.1:8000/ to chat. Pick a domain and an example request. If `CUSTOMER_ACCOUNTS` is set, sign in first (see [Customer logins](#customer-logins)).
 - **Review desk:** http://127.0.0.1:8000/review. Sign in with your `REVIEWER_API_KEY` and a name.
 
 When the agent needs sign-off, the **Human** step in the strip along the top lights up on both pages. The customer's conversation pauses with a "Held" stamp, and the action appears on the review desk with its details and the recent conversation. Approve, deny with a reason, or edit the arguments, and the customer sees the agent's reply.
@@ -127,6 +127,18 @@ When the agent needs sign-off, the **Human** step in the strip along the top lig
 The pages are plain HTML and JavaScript served by the API, with no build step and nothing loaded from other sites. The reviewer key is kept only for the browser tab. A strict Content-Security-Policy stops the pages running any script but their own.
 
 The example requests come from the tau2 sample data. Each example costs a few cents in model calls.
+
+### Customer logins
+
+Without `CUSTOMER_ACCOUNTS` the chat is open to anyone who can reach it, which is fine on your own machine. To require logins, make an entry for each customer. The script asks for a username and a password of at least 10 characters, and prints only `name:hash`, so its output can go straight to a file. The password itself is not stored:
+
+```bash
+uv run python scripts/add_customer.py
+```
+
+Put the entries in `.env` as `CUSTOMER_ACCOUNTS=alice:scrypt...,bob:scrypt...` and restart the API. A malformed entry stops the API from starting, so a bad paste cannot leave the chat open by mistake. Each customer sees only their own conversations. Signing in sets an HttpOnly cookie that lasts `SESSION_HOURS` (12 by default), and five wrong passwords for one name block it for 15 minutes. Removing an entry ends that customer's sessions at the next restart.
+
+On Cloud Run the entries live in Secret Manager instead; [docs/DEPLOY.md](docs/DEPLOY.md) shows how to change them.
 
 ## Walk through an approval
 
@@ -168,19 +180,23 @@ Interactive docs are at http://127.0.0.1:8000/docs while the API is running.
 | Who | Endpoint | What it does |
 |---|---|---|
 | Customer | `GET /` | The chat page |
+| Customer | `POST /login` | Sign in with `username` and `password`; sets the session cookie |
+| Customer | `POST /logout` | Sign out |
+| Anyone | `GET /session` | Whether logins are on, and who is signed in |
 | Reviewer | `GET /review` | The review desk |
 | Customer | `POST /chat` | Send `message` with `domain` to start, or with `thread_id` to continue |
 | Customer | `GET /threads/{id}` | The conversation so far, and its status: `replied`, `pending_approval` or `working` |
 | Reviewer | `GET /approvals` | Every action waiting for a decision |
 | Reviewer | `POST /threads/{id}/approve` | Approve, deny or edit an action |
-| Anyone | `GET /healthz` | Whether the API is up, and which domains it serves |
+| Anyone | `GET /healthz` | Whether the API is up, and which domains it serves. Cloud Run keeps this path for itself, so use `GET /session` there |
 
-Reviewer endpoints need the `X-Reviewer-Key` header. Common errors:
+With logins on, customer endpoints need the session cookie. Reviewer endpoints need the `X-Reviewer-Key` header. Common errors:
 
 | Code | Meaning |
 |---|---|
-| 401 | The reviewer key is missing or wrong |
-| 404 | No such conversation, or that domain is not being served |
+| 401 | Not signed in, wrong username or password, or the reviewer key is missing or wrong |
+| 404 | No such conversation (or another customer's), or that domain is not being served |
+| 429 | Too many wrong passwords for that username; try again after `Retry-After` seconds |
 | 409 | The customer must wait for a review, or the action was already decided |
 | 422 | The request is invalid, or an edited action failed the guardrails |
 | 502 | The model could not be reached |
@@ -320,6 +336,9 @@ Set these in `.env` or the environment.
 |---|---|---|
 | `OPENROUTER_API_KEY` | none | Required for anything that calls a model |
 | `REVIEWER_API_KEY` | none | Turns on the review endpoints |
+| `CUSTOMER_ACCOUNTS` | none | Customer logins as `name:hash` entries; unset, the chat needs no login |
+| `SESSION_SECRET` | random at startup | Signs login cookies; set it so a restart keeps people signed in |
+| `SESSION_HOURS` | `12` | How long a login lasts |
 | `AGENT_MODEL` | `anthropic/claude-sonnet-5.5` | The agent; must support tools |
 | `JUDGE_MODEL` | `anthropic/claude-sonnet-5.5` | The reviewer in `policy_judge` mode |
 | `USER_SIM_MODEL` | `anthropic/claude-haiku-5.5` | The simulated customer in benchmark runs |
@@ -348,7 +367,7 @@ src/support_agent/
   evals/                metrics, reports and red-team attacks
   temporal/             optional durable workflow and worker
   tracing.py            sends traces to Phoenix
-scripts/                downloads the benchmark data
+scripts/                downloads the benchmark data; makes customer logins
 tests/
 docs/                   HITL.md, EVALS.md, DEBUGGING.md, DEPLOY.md
 deploy/                 Cloud Run script
@@ -378,12 +397,22 @@ uv run pytest -m temporal_server
 
 ## Deployment
 
-There is a [Dockerfile](Dockerfile), a [Compose file](docker-compose.yml), a [Cloud Run script](deploy/cloudrun.sh) and an optional Temporal worker. The container and cloud files have been checked but **not run**. [docs/DEPLOY.md](docs/DEPLOY.md) says what was tested and what to fix before real use.
+There is a [Dockerfile](Dockerfile), a [Compose file](docker-compose.yml), a [Cloud Run script](deploy/cloudrun.sh) and an optional Temporal worker.
+
+The Cloud Run script has been run on a new Google Cloud project. It builds the image with Cloud Build, stores the four secrets in Secret Manager, deploys, and only then makes the service public: anyone can open the pages, but chatting needs a customer login and reviewing needs the reviewer key. One always-on instance costs roughly $15–30 a month before model calls, which the $300 Google Cloud trial credit covers.
+
+```bash
+PROJECT_ID=my-project REGION=us-central1 deploy/cloudrun.sh
+```
+
+The Compose file has not been run. [docs/DEPLOY.md](docs/DEPLOY.md) says what was tested, how to change logins, and what to fix before real use.
 
 ## Known limits
 
 - This is a demonstration on sample data, not a production service.
-- `/chat` has no login. Anyone who can reach it can spend your model credit.
+- Logins are off unless `CUSTOMER_ACCOUNTS` is set. Without them, anyone who can reach `/chat` can spend your model credit.
+- Logins are a fixed list in one setting: there is no sign-up or password reset, and changing the list needs a restart.
+- Conversations are saved in SQLite inside the container, so on Cloud Run they are lost when a new revision starts.
 - Reviewers share one key, so the recorded name does not prove who decided.
 - Nothing notifies reviewers that an action is waiting.
 - Guardrails stop changes to another customer's records, but not lookups of them. Only the policy prompt covers that.

@@ -34,6 +34,12 @@ class Settings(BaseSettings):
 
     # Live API. Approval endpoints stay off until a reviewer key is set.
     reviewer_api_key: SecretStr | None = None
+    # Customer logins, as `name:hash` entries from scripts/add_customer.py. Unset, the chat is open
+    # to anyone who can reach it, which is only right on your own machine.
+    customer_accounts: SecretStr | None = None
+    # Signs session cookies. Unset, a random one is made at startup: a restart signs everyone out.
+    session_secret: SecretStr | None = None
+    session_hours: int = 12
     api_domains: str = "retail,airline,telecom"
     api_db_path: Path = PROJECT_ROOT / "var" / "threads.sqlite"
 

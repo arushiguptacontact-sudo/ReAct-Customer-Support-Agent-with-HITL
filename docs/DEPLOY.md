@@ -3,9 +3,10 @@
 | Piece | Status |
 |---|---|
 | API on your machine (`uvicorn`) | Run and tested |
-| `Dockerfile` | Linted. Its install steps and start command were followed by hand on macOS; the image has not been built |
+| `Dockerfile` | Built by Cloud Build and run on Cloud Run |
 | `docker-compose.yml` | Checked against the Compose schema; not run |
-| `deploy/cloudrun.sh` | Passes ShellCheck; not run |
+| `deploy/cloudrun.sh` | Run on a new project: deployed, and pages and `/chat` answered |
+| Customer logins | Tested (`tests/test_logins.py`) and tried in a browser locally |
 | Temporal workflow | Tested on a local Temporal dev server (`uv run pytest -m temporal_server`) |
 
 ## Docker Compose
@@ -24,7 +25,23 @@ Needs the `gcloud` CLI, signed in, and a project with billing. The script create
 PROJECT_ID=my-project REGION=us-central1 deploy/cloudrun.sh
 ```
 
-It stores both keys in Secret Manager, runs as its own service account, and keeps the service private, because `/chat` has no login of its own.
+Make the customer logins first, one entry per customer:
+
+```bash
+uv run python scripts/add_customer.py
+```
+
+The script asks for each secret it has not stored yet: paste your OpenRouter key, a reviewer key, and the login entries separated by commas. It makes `SESSION_SECRET` itself. All four go in Secret Manager, and the service runs as its own account that can read only them.
+
+The service is public: anyone can open the pages, but chatting needs a customer login and reviewing needs the reviewer key. Images are built by a second account of its own, because new projects give Cloud Build's default account no roles; it may use only its two build buckets and the image repository, and write logs.
+
+To add, remove or change a login, store the whole list again, then run the script again so a new revision reads it. That also clears conversations, as below.
+
+```bash
+printf '%s' 'alice:scrypt...,bob:scrypt...' | gcloud secrets versions add CUSTOMER_ACCOUNTS --project my-project --data-file=-
+```
+
+On Cloud Run, `/healthz` returns Google's own 404: paths ending in `z` are reserved and never reach the app. Check the service with `/` instead.
 
 **Do not use it for real work as it stands.** Conversations and pending approvals are in a SQLite file inside the single instance, so they are lost when Cloud Run replaces it, including on every deploy. To fix that, move the checkpointer to Postgres or use Temporal below.
 

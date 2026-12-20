@@ -14,6 +14,10 @@
       <a href="/" aria-current="page">Customer</a>
       <a href="/review">Review desk</a>
     </nav>
+    <div class="account" id="account" hidden>
+      <span>Signed in as <b id="who"></b></span>
+      <button class="button quiet" id="signout" type="button">Sign out</button>
+    </div>
   </header>
 
   <ol class="loop" aria-label="How each request is handled">
@@ -24,6 +28,18 @@
   </ol>
 
   <main>
+    <section class="panel signin" id="signin" hidden>
+      <h2>Customer sign-in</h2>
+      <p>Sign in with the username and password you were given.</p>
+      <form id="signin-form">
+        <label class="field"><span>Username</span><input id="username" autocomplete="username" autocapitalize="none" maxlength="64" required></label>
+        <label class="field"><span>Password</span><input id="password" type="password" autocomplete="current-password" maxlength="200" required></label>
+        <button class="button" id="signin-button" type="submit">Sign in</button>
+      </form>
+      <div id="signin-error"></div>
+    </section>
+
+    <div id="chat" hidden>
     <p class="eyebrow">Customer view</p>
     <p class="lede">Ask for something the store can do. Lookups happen straight away. Anything that moves money or cannot be undone waits for a person on the review desk.</p>
 
@@ -60,6 +76,7 @@
           <p>When the agent needs sign-off, the <b>Human</b> step above lights up and the conversation pauses. Open the review desk in another window to decide.</p>
         </section>
       </aside>
+    </div>
     </div>
   </main>
 </body>

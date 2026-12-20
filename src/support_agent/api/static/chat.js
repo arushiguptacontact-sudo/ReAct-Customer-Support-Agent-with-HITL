@@ -27,6 +27,68 @@ const radios = [...document.querySelectorAll('input[name="domain"]')];
 
 let thread = JSON.parse(sessionStorage.getItem("thread") || "null");
 let busy = false;
+let loginRequired = false;
+
+// Sign-in. The session is an HttpOnly cookie, so this script never sees or keeps it.
+const signin = document.getElementById("signin");
+const chat = document.getElementById("chat");
+const account = document.getElementById("account");
+
+function showSignin(message) {
+  thread = null;
+  sessionStorage.removeItem("thread");
+  chat.hidden = true;
+  account.hidden = true;
+  signin.hidden = false;
+  setLoopLive(false);
+  document.getElementById("signin-error").replaceChildren(
+    ...(message ? [el("div", { class: "notice", role: "alert" }, message)] : []),
+  );
+  document.getElementById("username").focus();
+}
+
+function showChat(username) {
+  signin.hidden = true;
+  chat.hidden = false;
+  account.hidden = !username;
+  document.getElementById("who").textContent = username || "";
+  if (thread) {
+    api(`/threads/${thread.thread_id}`).then((state) => { render(state); showExamples(); }).catch(restart);
+  } else {
+    restart();
+  }
+}
+
+function signedOut(error) {
+  if (error?.status !== 401 || !loginRequired) return false;
+  showSignin("Your session has ended. Sign in again.");
+  return true;
+}
+
+document.getElementById("signin-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = document.getElementById("signin-button");
+  const password = document.getElementById("password");
+  button.disabled = true;
+  try {
+    const session = await api("/login", {
+      method: "POST",
+      body: { username: document.getElementById("username").value.trim(), password: password.value },
+    });
+    password.value = "";
+    showChat(session.username);
+  } catch (error) {
+    password.value = "";
+    showSignin(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("signout").addEventListener("click", async () => {
+  await api("/logout", { method: "POST" }).catch(() => null);
+  showSignin();
+});
 
 function domain() {
   return radios.find((r) => r.checked).value;
@@ -101,6 +163,7 @@ async function send(text) {
   } catch (error) {
     busy = false;
     document.getElementById("working")?.remove();
+    if (signedOut(error)) return;
     showError(error.message);
     lockCompose(false);
   }
@@ -115,7 +178,12 @@ async function waitForAgent(threadId) {
     let shown = thread.status;
     while (thread?.thread_id === threadId) {
       await sleep(POLL_MS);
-      const state = await api(`/threads/${threadId}`).catch(() => null);
+      let state = null;
+      try {
+        state = await api(`/threads/${threadId}`);
+      } catch (error) {
+        if (signedOut(error)) break;
+      }
       if (!state || thread?.thread_id !== threadId || state.status === shown) continue;
       shown = state.status;
       polling = false; // render() may start the next wait
@@ -172,8 +240,10 @@ box.addEventListener("keydown", (event) => {
 radios.forEach((r) => r.addEventListener("change", () => { domainTag.textContent = domain(); showExamples(); }));
 document.getElementById("restart").addEventListener("click", restart);
 
-if (thread) {
-  api(`/threads/${thread.thread_id}`).then((state) => { render(state); showExamples(); }).catch(restart);
-} else {
-  restart();
-}
+api("/session")
+  .then((session) => {
+    loginRequired = session.login_required;
+    if (loginRequired && !session.username) showSignin();
+    else showChat(session.username);
+  })
+  .catch((error) => showSignin(error.message));

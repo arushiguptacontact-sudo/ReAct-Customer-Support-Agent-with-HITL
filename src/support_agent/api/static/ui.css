@@ -83,6 +83,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 
 .masthead nav a:hover { border-color: var(--rule); }
 .masthead nav a[aria-current="page"] { background: var(--ink); color: var(--paper); }
+.masthead .account { display: flex; gap: 0.6rem; align-items: center; font-size: 0.82rem; color: var(--ink-soft); }
+.masthead .account .button { padding: 0.35rem 0.65rem; }
+.masthead .account[hidden] { display: none; }
 
 /* ---------- the loop strip: where the human sits ---------- */
 

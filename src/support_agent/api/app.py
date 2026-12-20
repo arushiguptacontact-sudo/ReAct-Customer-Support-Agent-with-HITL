@@ -2,11 +2,13 @@
 
     uv run uvicorn support_agent.api.app:app
 
-Customers use / (the chat page), /chat and /threads/{id}. Reviewers use /review (the review desk),
-/approvals and /threads/{id}/approve with the X-Reviewer-Key header, so a customer cannot approve
-their own request.
+Customers use / (the chat page), /chat and /threads/{id}. When CUSTOMER_ACCOUNTS is set they sign
+in first with /login, which sets a session cookie, and each sees only their own conversations.
+Reviewers use /review (the review desk), /approvals and /threads/{id}/approve with the
+X-Reviewer-Key header, so a customer cannot approve their own request.
 """
 
+import logging
 import secrets
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -15,11 +17,12 @@ from typing import Annotated, Any
 
 import openai
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel, Field, model_validator
 
+from support_agent.api.auth import Accounts, Sessions, Throttle, parse_accounts
 from support_agent.api.service import (
     ConflictError,
     ConversationService,
@@ -36,6 +39,8 @@ from support_agent.llm import get_llm
 from support_agent.tracing import shutdown_tracing, start_tracing_if_available
 
 STATIC = Path(__file__).parent / "static"
+COOKIE = "session"
+log = logging.getLogger(__name__)
 
 # The pages load nothing from elsewhere and run no inline script, so even text that slipped into
 # the page as HTML could not run code or send data out. /docs is left alone: it loads from a CDN.
@@ -46,6 +51,8 @@ PAGE_HEADERS = {
     ),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
+    # Check for a newer copy on every load, so an update never runs against a stale script or style.
+    "Cache-Control": "no-cache",
 }
 
 
@@ -61,6 +68,16 @@ class ChatRequest(BaseModel):
         if (self.domain is None) == (self.thread_id is None):
             raise ValueError("send either `domain` or `thread_id`")
         return self
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class SessionInfo(BaseModel):
+    login_required: bool
+    username: str | None
 
 
 class ReviewRequest(ApprovalDecision):
@@ -87,6 +104,18 @@ def create_app(
 
     app = FastAPI(title="Support agent", lifespan=lifespan)
 
+    accounts = None
+    if settings.customer_accounts is not None:
+        accounts = Accounts(parse_accounts(settings.customer_accounts.get_secret_value()))
+    else:
+        log.warning("CUSTOMER_ACCOUNTS is not set, so anyone who can reach /chat can use it.")
+    secret = settings.session_secret
+    sessions = Sessions(
+        secret.get_secret_value().encode() if secret else secrets.token_bytes(32),
+        settings.session_hours,
+    )
+    throttle = Throttle()
+
     def service(request: Request) -> ConversationService:
         return request.app.state.service
 
@@ -97,17 +126,65 @@ def create_app(
         if not secrets.compare_digest((x_reviewer_key or "").encode(), expected):
             raise HTTPException(401, "Missing or wrong X-Reviewer-Key")
 
+    def signed_in(request: Request) -> str | None:
+        name = sessions.read(request.cookies.get(COOKIE))
+        return name if accounts is not None and name in accounts else None
+
+    def customer(request: Request) -> str | None:
+        """The signed-in customer, or None when logins are off."""
+        if accounts is None:
+            return None
+        name = signed_in(request)
+        if name is None:
+            raise HTTPException(401, "Sign in to chat.")
+        return name
+
     Service = Annotated[ConversationService, Depends(service)]
+    Customer = Annotated[str | None, Depends(customer)]
 
     @app.post("/chat")
-    async def chat(body: ChatRequest, conversations: Service) -> Thread:
+    async def chat(body: ChatRequest, conversations: Service, owner: Customer) -> Thread:
         if body.thread_id:
+            await conversations.check_owner(body.thread_id, owner)
             return await conversations.send(body.thread_id, body.message)
-        return await conversations.start(body.domain, body.message)
+        return await conversations.start(body.domain, body.message, owner)
 
     @app.get("/threads/{thread_id}")
-    async def get_thread(thread_id: str, conversations: Service) -> Thread:
+    async def get_thread(thread_id: str, conversations: Service, owner: Customer) -> Thread:
+        await conversations.check_owner(thread_id, owner)
         return await conversations.get(thread_id)
+
+    @app.get("/session")
+    async def session(request: Request) -> SessionInfo:
+        return SessionInfo(login_required=accounts is not None, username=signed_in(request))
+
+    @app.post("/login")
+    async def login(body: LoginRequest, request: Request, response: Response) -> SessionInfo:
+        if accounts is None:
+            raise HTTPException(404, "Logins are off. Set CUSTOMER_ACCOUNTS to turn them on.")
+        name = body.username.strip().lower()
+        if wait := throttle.retry_after(name):
+            raise HTTPException(
+                429, "Too many wrong passwords. Try again later.", {"Retry-After": str(wait)}
+            )
+        if not accounts.check(name, body.password):
+            throttle.failed(name)
+            raise HTTPException(401, "Wrong username or password.")
+        throttle.succeeded(name)
+        https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+        response.set_cookie(
+            COOKIE,
+            sessions.issue(name),
+            max_age=sessions.max_age,
+            httponly=True,
+            secure=https,
+            samesite="strict",
+        )
+        return SessionInfo(login_required=True, username=name)
+
+    @app.post("/logout", status_code=204)
+    async def logout(response: Response) -> None:
+        response.delete_cookie(COOKIE, httponly=True, samesite="strict")
 
     @app.get("/approvals", dependencies=[Depends(reviewer)])
     async def approvals(conversations: Service) -> list[PendingApproval]:
