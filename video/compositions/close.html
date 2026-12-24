@@ -1,0 +1,60 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; color: #1c1a17; }
+    #cl-stage { position: absolute; inset: 0; background: #e8541c; }
+    #cl-slip { position: absolute; left: 150px; top: 130px; width: 720px; height: 800px; padding: 54px 56px; background: #fbf8f2; box-shadow: 16px 16px 0 #1c1a17; }
+    #cl-slip small { font: 700 28px/1 "JetBrains Mono", monospace; letter-spacing: .1em; color: #5b564d; }
+    #cl-slip h3 { margin: 28px 0 0; font: 700 64px/1 "Iowan", "EB Garamond", serif; }
+    #cl-amt { margin: 14px 0 30px; font: 700 132px/1 "Iowan", "EB Garamond", serif; letter-spacing: -.035em; }
+    .cl-row { position: relative; display: flex; justify-content: space-between; border-top: 2px solid #cfc6b5; font: 500 36px/84px "Avenir N", Nunito, sans-serif; }
+    .cl-row b { font: 600 34px/84px "JetBrains Mono", monospace; }
+    #cl-sign { height: 170px; }
+    #cl-sig { position: absolute; right: 0; top: 14px; width: 360px; height: 140px; }
+    #cl-ok { position: absolute; left: 330px; top: 640px; padding: 20px 30px; border: 9px solid #2f6b4f; border-radius: 10px; color: #2f6b4f; background: #fbf8f2; font: 800 66px/1 "JetBrains Mono", monospace; }
+    .cl-line { position: absolute; left: 970px; margin: 0; font: 700 106px/1.04 "Iowan", "EB Garamond", serif; letter-spacing: -.028em; color: #fff; white-space: nowrap; }
+    #cl-l2 { color: #1c1a17; }
+    #cl-end { position: absolute; inset: 0; background: #16130f; color: #f2ede3; }
+    #cl-name { position: absolute; left: 150px; top: 270px; margin: 0; font: 700 150px/1.04 "Iowan", "EB Garamond", serif; letter-spacing: -.03em; white-space: nowrap; }
+    #cl-name em { font-style: normal; color: #ff7a45; }
+    #cl-stack { position: absolute; left: 156px; top: 650px; font: 500 44px/1.3 "Avenir N", Nunito, sans-serif; color: #cfc6b5; white-space: nowrap; }
+    #cl-url { position: absolute; left: 150px; top: 790px; padding: 28px 34px; background: #f2ede3; color: #1c1a17; border-radius: 6px; font: 600 33px/1 "JetBrains Mono", monospace; white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="close" data-width="1920" data-height="1080">
+    <div id="cl-stage">
+      <div id="cl-slip">
+        <small>SUPPORT DESK</small><h3>Refund issued</h3><div id="cl-amt">$1,463.70</div>
+        <div class="cl-row"><span>Done by</span><b>AI agent</b></div>
+        <div class="cl-row" id="cl-sign"><span>Approved by</span>
+          <svg id="cl-sig" viewBox="0 0 360 140" fill="none" stroke="#1c1a17" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path id="cl-ink" pathLength="100" d="M20 92C48 20 78 12 70 58S30 122 52 96 100 48 108 70 96 100 116 86 140 58 146 74 142 100 162 82 176 30 188 22 176 98 196 88 214 62 224 72 222 98 244 84 262 60 276 74 290 96 344 62"/></svg>
+        </div>
+        <div id="cl-ok" data-layout-allow-overlap data-layout-allow-occlusion>APPROVED</div>
+      </div>
+      <h2 class="cl-line" id="cl-l1" style="top:210px">Let AI do<br>the work</h2>
+      <h2 class="cl-line" id="cl-l2" style="top:490px">Keep people<br>in charge of what<br>can't be undone</h2>
+    </div>
+    <div id="cl-end">
+      <h1 id="cl-name">AI support agent<br>with <em>human approval</em></h1>
+      <div id="cl-stack">LangGraph &nbsp;·&nbsp; MCP &nbsp;·&nbsp; FastAPI &nbsp;·&nbsp; Phoenix &nbsp;·&nbsp; Temporal &nbsp;·&nbsp; tau2-bench</div>
+      <div id="cl-url">github.com/arushiguptacontact-sudo/ReAct-Customer-Support-Agent-with-HITL</div>
+    </div>
+  </div>
+  <script>
+    {
+      const tl = gsap.timeline({ paused: true });
+      // the failed step floods the frame
+      tl.fromTo("#cl-stage", { clipPath: "circle(0px at 1510px 775px)" }, { clipPath: "circle(2100px at 1510px 775px)", duration: 0.5, ease: "power2.in" }, 0);
+      tl.fromTo("#cl-slip", { y: 1100, rotation: 7 }, { y: 0, rotation: -2, duration: 0.6, ease: "expo.out" }, 0.3);
+      gsap.set("#cl-ink", { strokeDasharray: "100 120", strokeDashoffset: 110 });
+      tl.to("#cl-ink", { strokeDashoffset: 0, duration: 0.75, ease: "power1.inOut", autoRound: false }, 0.65);
+      tl.fromTo("#cl-ok", { opacity: 0, scale: 2.7, rotation: 14 }, { opacity: 1, scale: 1, rotation: -8, duration: 0.18, ease: "power4.in" }, 1.38);
+      tl.fromTo("#cl-l1", { clipPath: "inset(-10% 100% -10% 0)" }, { clipPath: "inset(-10% -5% -10% 0)", duration: 0.7, ease: "power2.out" }, 1.85);
+      tl.fromTo("#cl-l2", { clipPath: "inset(-10% -5% 100% 0)" }, { clipPath: "inset(-10% -5% -10% 0)", duration: 1.5, ease: "power1.inOut" }, 3.45);
+      tl.fromTo("#cl-end", { clipPath: "circle(0px at 610px 800px)" }, { clipPath: "circle(2200px at 610px 800px)", duration: 0.65, ease: "power2.inOut" }, 6.9);
+      tl.to("#cl-stage", { opacity: 0, duration: 0.01 }, 7.6);
+      tl.fromTo("#cl-name", { opacity: 0, filter: "blur(12px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power2.out" }, 7.4);
+      tl.fromTo("#cl-stack", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 7.8);
+      tl.fromTo("#cl-url", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "power3.inOut" }, 8.0);
+      window.__timelines["close"] = tl;
+    }
+  </script>
+</template>

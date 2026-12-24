@@ -1,0 +1,12 @@
+{
+  "total": 98.5,
+  "voice": {
+    "hook1": 0.5, "hook2": 4.25,
+    "dil1": 8.7, "dil2": 12.5, "dil3": 15.8,
+    "rev1": 20.7, "rev2": 23.0,
+    "agent1": 28.9, "agent2": 31.7, "guard1": 37.4, "guard2": 43.6,
+    "human1": 49.0, "human2": 52.2, "tools1": 58.5, "tools2": 62.8,
+    "proof1": 69.8, "proof2": 77.5, "proof3": 81.4,
+    "close1": 88.85, "close2": 90.45
+  }
+}

@@ -1,0 +1,75 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; color: #1c1a17; }
+    #rv-flood { position: absolute; inset: 0; background: #f2ede3; }
+    #rv-svg { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+    .rv-title { position: absolute; left: 150px; top: 130px; font: 700 172px/1.02 "Iowan", "EB Garamond", serif; letter-spacing: -.03em; white-space: nowrap; }
+    #rv-t2 { font-size: 150px; }
+    #rv-t3 { font-size: 118px; }
+    #rv-t3 em { font-style: normal; color: #cf4410; }
+    .rv-title i { display: inline-block; font-style: normal; margin-right: .22em; }
+    .rv-old { position: absolute; left: 160px; font: 500 46px/1 "Avenir N", Nunito, sans-serif; color: #6b6458; white-space: nowrap; }
+    .rv-d { position: absolute; left: 0; top: 0; width: 118px; height: 76px; margin: -38px 0 0 -59px; background: #1c1a17; border: 4px solid #1c1a17; border-radius: 6px; }
+    .rv-d::before { content: ""; position: absolute; left: 18px; top: 16px; width: 64px; height: 8px; background: #f2ede3; box-shadow: 0 16px 0 #8d8577; }
+    #rv-hot { width: 146px; height: 92px; margin: -46px 0 0 -73px; background: repeating-linear-gradient(-45deg, #e8541c 0 14px, #d4471a 14px 28px); border-color: #1c1a17; }
+    #rv-hot::before { top: 24px; left: 26px; background: #fff; box-shadow: 0 18px 0 #fbe3d6; }
+    #rv-ok { position: absolute; left: 1330px; top: 420px; padding: 16px 24px; border: 7px solid #2f6b4f; border-radius: 8px; color: #2f6b4f; font: 800 44px/1 "JetBrains Mono", monospace; }
+  </style>
+  <div id="root" data-composition-id="reveal" data-width="1920" data-height="1080">
+    <div id="rv-flood"></div>
+    <svg id="rv-svg" viewBox="0 0 1920 1080" fill="none">
+      <path id="rv-l1" class="rv-l" pathLength="100" d="M-20 620H1940" stroke="#cfc6b5" stroke-width="10"/>
+      <path id="rv-l2" class="rv-l" pathLength="100" d="M-20 940H1940" stroke="#cfc6b5" stroke-width="10"/>
+      <path id="rv-main" class="rv-l" pathLength="100" d="M-20 780H1940" stroke="#1c1a17" stroke-width="20"/>
+      <path id="rv-loop" class="rv-l" pathLength="100" d="M820 780L1010 590H1430L1620 780" stroke="#e8541c" stroke-width="20" stroke-linejoin="round"/>
+      <g id="rv-human"><circle cx="1220" cy="590" r="104" fill="#f2ede3" stroke="#e8541c" stroke-width="16"/><circle cx="1220" cy="562" r="29" fill="#e8541c"/><path d="M1163 652c0-36 24-54 57-54s57 18 57 54z" fill="#e8541c"/></g>
+    </svg>
+    <div class="rv-old" id="rv-o1" style="top:552px">Free rein</div>
+    <div class="rv-old" id="rv-o2" style="top:968px">Approve everything</div>
+    <div id="rv-cars"></div>
+    <div class="rv-d" id="rv-hot" data-layout-ignore></div>
+    <div id="rv-ok" data-layout-allow-overlap>APPROVED</div>
+    <h2 class="rv-title" id="rv-t1">A third path</h2>
+    <h2 class="rv-title" id="rv-t2"><i>The</i><i>agent</i><i>does</i><i>the</i><i>work</i></h2>
+    <h2 class="rv-title" id="rv-t3">A person signs off<br>on what <em>can't be taken back</em></h2>
+  </div>
+  <script>
+    {
+      const tl = gsap.timeline({ paused: true });
+      // The orange person from the last scene is where the light comes from
+      tl.fromTo("#rv-flood", { clipPath: "circle(0px at 1690px 660px)" }, { clipPath: "circle(2100px at 1690px 660px)", duration: 0.65, ease: "power2.inOut" }, 0);
+      gsap.set(".rv-l", { strokeDasharray: "100 120", strokeDashoffset: 110 });
+      tl.to("#rv-l1", { strokeDashoffset: 0, duration: 0.5, ease: "power2.out", autoRound: false }, 0.42);
+      tl.to("#rv-l2", { strokeDashoffset: 0, duration: 0.5, ease: "power2.out", autoRound: false }, 0.5);
+      tl.fromTo(".rv-old", { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.08 }, 0.6);
+      tl.to("#rv-main", { strokeDashoffset: 0, duration: 0.75, ease: "power3.inOut", autoRound: false }, 1.0);
+      tl.fromTo("#rv-t1", { opacity: 0, filter: "blur(12px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power2.out" }, 1.4);
+      tl.to("#rv-t1", { opacity: 0, filter: "blur(10px)", duration: 0.18, ease: "power2.in" }, 2.6);
+      tl.to(["#rv-l1", "#rv-l2", ".rv-old"], { opacity: 0, duration: 0.35 }, 2.5);
+      // "The agent does the work"
+      gsap.utils.toArray("#rv-t2 i").forEach((el, i) =>
+        tl.fromTo(el, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15 }, [2.8, 2.9, 3.14, 3.4, 3.6][i]));
+      const cars = document.querySelector("#rv-cars");
+      for (let i = 0; i < 13; i++) {
+        const el = document.createElement("div");
+        el.className = "rv-d"; el.id = "rv-d" + i; el.setAttribute("data-layout-ignore", "");
+        cars.appendChild(el);
+        tl.fromTo(el, { x: -100, y: 780 }, { x: 2040, y: 780, duration: 2.3, ease: "none" }, 2.0 + i * 0.43);
+      }
+      tl.to("#rv-t2", { opacity: 0, filter: "blur(10px)", duration: 0.18, ease: "power2.in" }, 4.3);
+      // "A person signs off": one ticket leaves the line and waits
+      tl.to("#rv-loop", { strokeDashoffset: 0, duration: 0.6, ease: "power2.inOut", autoRound: false }, 4.1);
+      tl.fromTo("#rv-human", { scale: 0, transformOrigin: "50% 50%" }, { scale: 1, duration: 0.45, ease: "back.out(1.6)" }, 4.4);
+      tl.fromTo("#rv-t3", { clipPath: "inset(-5% 100% -10% 0)" }, { clipPath: "inset(-5% -5% -10% 0)", duration: 1.5, ease: "power1.inOut" }, 4.55);
+      tl.fromTo("#rv-hot", { x: -120, y: 780 }, { x: 820, y: 780, duration: 1.0, ease: "none" }, 3.95);
+      tl.to("#rv-hot", { x: 1010, y: 590, duration: 0.26, ease: "none" }, 4.95);
+      tl.to("#rv-hot", { x: 1062, duration: 0.2, ease: "power2.out" }, 5.21);
+      tl.fromTo("#rv-ok", { opacity: 0, scale: 2.2, rotation: -14 }, { opacity: 1, scale: 1, rotation: -6, duration: 0.18, ease: "power4.in" }, 6.6);
+      tl.to("#rv-hot", { x: 1430, y: 590, duration: 0.45, ease: "power2.in" }, 6.95);
+      tl.to("#rv-hot", { x: 1620, y: 780, duration: 0.2, ease: "none" }, 7.4);
+      tl.to("#rv-hot", { x: 2060, duration: 0.42, ease: "none" }, 7.6);
+      tl.to(["#rv-svg", "#rv-cars", "#rv-ok", "#rv-hot", "#rv-t3"], { opacity: 0, filter: "blur(10px)", duration: 0.25, ease: "power2.in" }, 7.92);
+      window.__timelines["reveal"] = tl;
+    }
+  </script>
+</template>

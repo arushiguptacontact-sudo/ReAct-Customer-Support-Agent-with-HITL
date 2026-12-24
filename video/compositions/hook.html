@@ -1,0 +1,68 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #16130f; }
+    #hk-light { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 38%, #3a3128 0%, #1d1914 48%, #120f0c 100%); }
+    #hk-cam { position: absolute; inset: 0; }
+    #hk-slip { position: absolute; left: 460px; top: 96px; width: 1000px; height: 888px; padding: 56px 68px; background: #fbf8f2; color: #1c1a17; box-shadow: 0 40px 120px rgba(0,0,0,.55); }
+    #hk-slip::before, #hk-slip::after { content: ""; position: absolute; left: 0; right: 0; height: 18px; background: linear-gradient(135deg, #fbf8f2 50%, transparent 50%) 0 0/26px 18px, linear-gradient(225deg, #fbf8f2 50%, transparent 50%) 0 0/26px 18px; }
+    #hk-slip::after { bottom: -18px; }
+    #hk-slip::before { top: -18px; transform: scaleY(-1); }
+    .hk-top { display: flex; justify-content: space-between; font: 600 28px/1 "JetBrains Mono", monospace; letter-spacing: .12em; color: #5b564d; }
+    #hk-title { margin: 34px 0 0; font: 700 70px/1 "Iowan", "EB Garamond", serif; letter-spacing: -.01em; }
+    #hk-amount { display: flex; margin: 20px 0 34px; font: 700 182px/1 "Iowan", "EB Garamond", serif; letter-spacing: -.035em; }
+    .hk-row { position: relative; display: flex; align-items: center; justify-content: space-between; height: 86px; border-top: 2px solid #cfc6b5; font: 500 36px/1 "Avenir N", Nunito, sans-serif; }
+    .hk-row span { color: #5b564d; }
+    .hk-row b { font: 600 34px/1 "JetBrains Mono", monospace; }
+    #hk-flag { position: absolute; inset: 4px -26px; border: 5px dashed #e8541c; background: #fbe3d6; }
+    .hk-row > span, .hk-row > b { position: relative; }
+    #hk-nobody { font: italic 700 56px/1 "Iowan", "EB Garamond", serif; color: #c9410f; }
+    #hk-foot { display: flex; justify-content: flex-end; border-top: 2px solid #cfc6b5; padding-top: 26px; }
+    #hk-undo { position: relative; width: 300px; height: 92px; border: 4px solid #1c1a17; border-radius: 6px; font: 700 38px/84px "Avenir N", Nunito, sans-serif; text-align: center; }
+    #hk-undo-off { position: absolute; inset: -4px; border: 4px solid #a79f90; border-radius: 6px; background: #e8e1d3; color: #6b6458; line-height: 84px; }
+    #hk-strike { position: absolute; left: 50px; right: 50px; top: 41px; height: 6px; background: #c9410f; }
+    #hk-stamp { position: absolute; left: 340px; top: 232px; padding: 24px 36px; border: 10px solid #e8541c; border-radius: 10px; color: #e8541c; background: rgba(251,248,242,.88); font: 800 84px/1 "JetBrains Mono", monospace; letter-spacing: .03em; white-space: nowrap; }
+    #hk-cursor { position: absolute; left: 0; top: 0; width: 84px; height: 84px; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+    <div id="hk-light"></div>
+    <div id="hk-cam">
+      <div id="hk-slip">
+        <div class="hk-top"><div>SUPPORT DESK</div><div>AUTOMATED</div></div>
+        <h1 id="hk-title">Refund issued</h1>
+        <div id="hk-amount"><i>$</i><i>1</i><i>,</i><i>4</i><i>6</i><i>3</i><i>.</i><i>7</i><i>0</i></div>
+        <div class="hk-row"><span>Issued by</span><b>AI agent</b></div>
+        <div class="hk-row"><span>Order</span><b>#W5918442</b></div>
+        <div class="hk-row"><div id="hk-flag"></div><span>Approved by</span><b id="hk-nobody" data-layout-allow-overflow>nobody</b></div>
+        <div id="hk-foot"><div id="hk-undo">Undo<div id="hk-undo-off">Undo<div id="hk-strike"></div></div></div></div>
+        <div id="hk-stamp" data-layout-allow-overlap data-layout-allow-occlusion>WRONG ORDER</div>
+      </div>
+      <svg id="hk-cursor" viewBox="0 0 24 24" data-layout-ignore><path d="M4 2l15 11.2-6.6.9 3.9 7.1-3 1.6-3.8-7.2L4 20z" fill="#1c1a17" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    </div>
+  </div>
+  <script>
+    {
+      const tl = gsap.timeline({ paused: true });
+      gsap.set("#hk-amount i", { fontStyle: "normal" });
+      // Slip drops out of the printer
+      tl.fromTo("#hk-slip", { y: -170, rotation: -4 }, { y: 0, rotation: -1.5, duration: 0.9, ease: "expo.out" }, 0);
+      // "fourteen hundred dollars"
+      tl.fromTo("#hk-amount i", { opacity: 0, yPercent: 45 }, { opacity: 1, yPercent: 0, duration: 0.34, stagger: 0.06, ease: "power4.out" }, 1.9);
+      // "wrong order"
+      tl.fromTo("#hk-stamp", { opacity: 0, scale: 2.6, rotation: -22 }, { opacity: 1, scale: 1, rotation: -9, duration: 0.2, ease: "power4.in" }, 4.4);
+      tl.fromTo("#hk-cam", { x: 0, y: 0 }, { keyframes: [{ x: -16, y: 12, duration: 0.05 }, { x: 11, y: -8, duration: 0.05 }, { x: -6, y: 4, duration: 0.05 }, { x: 0, y: 0, duration: 0.06 }], ease: "none" }, 4.6);
+      // "nobody checked": punch in on the empty approval line
+      tl.fromTo("#hk-slip", { scale: 1, transformOrigin: "50% 78%" }, { scale: 1.42, y: -150, duration: 0.55, ease: "power3.inOut", immediateRender: false }, 5.05);
+      tl.fromTo("#hk-flag", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.4, ease: "power3.out" }, 5.45);
+      tl.fromTo("#hk-nobody", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.3, ease: "power4.out" }, 5.55);
+      // "can't be undone": the button is dead
+      tl.fromTo("#hk-cursor", { x: 1960, y: 1100 }, { x: 1465, y: 786, duration: 0.6, ease: "power3.out" }, 6.1);
+      tl.fromTo("#hk-cursor", { scale: 1, transformOrigin: "20% 10%" }, { scale: 0.8, duration: 0.08, yoyo: true, repeat: 1, ease: "power1.inOut" }, 6.84);
+      tl.fromTo("#hk-undo-off", { opacity: 0 }, { opacity: 1, duration: 0.06 }, 6.92);
+      tl.fromTo("#hk-undo", { x: 0 }, { keyframes: [{ x: -13 }, { x: 12 }, { x: -8 }, { x: 5 }, { x: 0 }], duration: 0.36, ease: "none" }, 6.92);
+      tl.fromTo("#hk-strike", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.25, ease: "power3.out" }, 7.12);
+      // Whip away
+      tl.to("#hk-cam", { x: -2300, filter: "blur(22px)", duration: 0.38, ease: "power3.in" }, 8.0);
+      window.__timelines["hook"] = tl;
+    }
+  </script>
+</template>

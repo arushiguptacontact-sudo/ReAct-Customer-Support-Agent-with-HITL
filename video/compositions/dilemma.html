@@ -1,0 +1,110 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #16130f; color: #f2ede3; }
+    .dl-layer { position: absolute; inset: 0; }
+    #dl-pre { position: absolute; left: 150px; top: 200px; font: 700 104px/1 "Iowan", "EB Garamond", serif; letter-spacing: -.015em; white-space: nowrap; }
+    #dl-pre i, #dl-post i { display: inline-block; font-style: normal; margin-right: .24em; }
+    #dl-acts { position: absolute; left: 132px; top: 300px; font: 700 500px/1 "Iowan", "EB Garamond", serif; letter-spacing: -.05em; }
+    #dl-post { position: absolute; left: 156px; top: 850px; font: 500 62px/1 "Avenir N", Nunito, sans-serif; color: #a79f90; white-space: nowrap; }
+    .dl-act { position: absolute; left: 1340px; height: 104px; padding: 0 38px; border: 4px solid #f2ede3; border-radius: 6px; font: 600 40px/96px "JetBrains Mono", monospace; white-space: nowrap; }
+    .dl-title { position: absolute; left: 150px; top: 128px; font: 700 160px/1 "Iowan", "EB Garamond", serif; letter-spacing: -.03em; white-space: nowrap; }
+    .dl-sub { position: absolute; left: 160px; top: 318px; font: 500 50px/1.2 "Avenir N", Nunito, sans-serif; color: #bdb4a3; white-space: nowrap; }
+    #dl-rail { position: absolute; left: 0; top: 776px; width: 1920px; height: 8px; background: #6d6456; }
+    .dl-t { position: absolute; left: 0; top: 606px; width: 296px; height: 160px; padding: 26px 28px; background: #fbf8f2; color: #1c1a17; border-radius: 5px; font: 600 29px/1.2 "JetBrains Mono", monospace; }
+    .dl-t small { display: block; margin-top: 16px; font: 500 28px/1 "Avenir N", Nunito, sans-serif; color: #5b564d; }
+    #dl-bad { background: #cf4410; color: #fff; z-index: 3; }
+    #dl-bad small { color: #fff; }
+    #dl-loss { position: absolute; right: 150px; top: 290px; font: 700 190px/1 "Iowan", "EB Garamond", serif; letter-spacing: -.035em; color: #ff6a30; white-space: nowrap; }
+    #dl-gate { position: absolute; left: 1500px; top: 520px; width: 26px; height: 330px; background: #e8541c; border-radius: 4px; }
+    #dl-person { position: absolute; left: 1580px; top: 540px; width: 220px; height: 240px; }
+    #dl-clock { position: absolute; left: 1592px; top: 322px; width: 196px; height: 196px; }
+    .dl-q { position: absolute; left: 0; top: 0; width: 220px; height: 118px; padding: 20px 22px; background: #fbf8f2; color: #1c1a17; border-radius: 5px; font: 600 24px/1.2 "JetBrains Mono", monospace; box-shadow: 0 0 0 3px #16130f; }
+    .dl-q::after { content: ""; display: block; margin-top: 18px; width: 70%; height: 10px; background: #cfc6b5; }
+  </style>
+  <div id="root" data-composition-id="dilemma" data-width="1920" data-height="1080">
+    <div class="dl-layer" id="dl-a">
+      <div id="dl-pre"><i>The</i><i>problem</i><i>with</i><i>AI</i><i>that</i></div>
+      <div id="dl-acts">acts</div>
+      <div id="dl-post"><i>instead</i><i>of</i><i>just</i><i>talking</i></div>
+      <div class="dl-act" style="top:340px">cancels orders</div>
+      <div class="dl-act" style="top:480px">sends refunds</div>
+      <div class="dl-act" style="top:620px">books flights</div>
+      <div class="dl-act" style="top:760px">adds charges</div>
+    </div>
+    <div class="dl-layer" id="dl-b">
+      <div class="dl-title" id="dl-free">Free rein</div>
+      <div class="dl-sub" id="dl-free-s">Fast, until it isn't</div>
+      <div id="dl-loss">−$1,463.70</div>
+    </div>
+    <div class="dl-layer" id="dl-c">
+      <div class="dl-title" id="dl-all">Approve everything</div>
+      <div class="dl-sub" id="dl-all-s">Safe, but people do the waiting</div>
+      <div id="dl-gate"></div>
+      <svg id="dl-person" viewBox="0 0 110 120"><circle cx="55" cy="32" r="26" fill="#e8541c"/><path d="M6 118c0-34 20-52 49-52s49 18 49 52z" fill="#e8541c"/></svg>
+      <svg id="dl-clock" viewBox="-70 -70 140 140"><circle r="62" fill="none" stroke="#f2ede3" stroke-width="7"/><g id="dl-hour"><path d="M0 4V-32" stroke="#f2ede3" stroke-width="8" stroke-linecap="round"/></g><g id="dl-min"><path d="M0 6V-48" stroke="#e8541c" stroke-width="6" stroke-linecap="round"/></g></svg>
+      <div id="dl-queue"></div>
+    </div>
+    <div id="dl-rail"></div>
+    <div id="dl-train" class="dl-layer">
+      <div class="dl-t">look up order<small>done</small></div>
+      <div class="dl-t">change address<small>done</small></div>
+      <div class="dl-t">book flight<small>done</small></div>
+      <div class="dl-t">check bill<small>done</small></div>
+      <div class="dl-t" id="dl-bad">cancel order<small>wrong one</small></div>
+      <div class="dl-t">add data<small>done</small></div>
+      <div class="dl-t">find customer<small>done</small></div>
+      <div class="dl-t">resume line<small>done</small></div>
+    </div>
+  </div>
+  <script>
+    {
+      const tl = gsap.timeline({ paused: true });
+      const words = (sel, times, d = 0.16) => gsap.utils.toArray(sel).forEach((el, i) =>
+        tl.fromTo(el, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: d, ease: "power2.out" }, times[i]));
+      // A: "the problem with AI that acts, instead of just talking"
+      words("#dl-pre i", [0.12, 0.42, 0.72, 0.98, 1.3]);
+      tl.fromTo("#dl-acts", { opacity: 0, scale: 1.5, filter: "blur(18px)", transformOrigin: "20% 60%" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, 1.74);
+      gsap.utils.toArray(".dl-act").forEach((el, i) =>
+        tl.fromTo(el, { x: -260, opacity: 0, scale: 0.6 }, { x: 0, opacity: 1, scale: 1, duration: 0.55, ease: "back.out(1.3)" }, 1.92 + i * 0.09));
+      words("#dl-post i", [2.0, 2.56, 2.8, 3.0]);
+      tl.to("#dl-a", { x: 900, scale: 1.06, opacity: 0, filter: "blur(16px)", duration: 0.3, ease: "power3.in" }, 3.76);
+
+      // B: free rein. Tickets race along the rail; one of them is the mistake.
+      tl.fromTo("#dl-b", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 4.02);
+      tl.fromTo("#dl-rail", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.35, ease: "power3.out" }, 3.95);
+      tl.fromTo("#dl-free", { clipPath: "inset(-10% 100% -20% 0)" }, { clipPath: "inset(-10% -5% -20% 0)", duration: 0.45, ease: "power3.out" }, 4.18);
+      tl.fromTo("#dl-free-s", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 4.6);
+      gsap.utils.toArray(".dl-t").forEach((el, i) => {
+        if (el.id === "dl-bad") return;
+        tl.fromTo(el, { x: -340 }, { x: 2000, duration: 1.45, ease: "none" }, 3.95 + i * 0.235);
+      });
+      tl.fromTo("#dl-bad", { x: -340 }, { x: 812, duration: 0.62, ease: "power2.out" }, 4.72);
+      tl.to("#dl-bad", { scale: 1.32, rotation: -7, y: -14, duration: 0.18, ease: "back.out(2)" }, 5.3);
+      tl.fromTo("#dl-loss", { opacity: 0, scale: 0.4, transformOrigin: "20% 120%" }, { opacity: 1, scale: 1, duration: 0.42, ease: "back.out(1.5)" }, 5.62);
+      tl.to("#dl-bad", { y: 900, rotation: 24, duration: 0.5, ease: "power3.in" }, 6.92);
+      tl.to("#dl-b", { opacity: 0, filter: "blur(10px)", duration: 0.2, ease: "power2.in" }, 7.06);
+
+      // C: approve everything. Same rail, now jammed at a gate.
+      tl.fromTo("#dl-c", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 7.26);
+      tl.fromTo("#dl-gate", { scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.3, ease: "power4.out" }, 7.3);
+      tl.fromTo("#dl-person", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power4.out" }, 7.5);
+      tl.fromTo("#dl-all", { clipPath: "inset(-10% 100% -20% 0)" }, { clipPath: "inset(-10% -5% -20% 0)", duration: 0.6, ease: "power3.out" }, 7.7);
+      tl.fromTo("#dl-all-s", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 9.2);
+      const names = ["look up", "address", "bill", "refund", "flight", "data", "order", "roaming"];
+      const q = document.querySelector("#dl-queue");
+      for (let i = 0; i < 24; i++) {
+        const el = document.createElement("div");
+        el.className = "dl-q"; el.id = "dl-q" + i; el.textContent = names[(i * 3) % 8];
+        el.setAttribute("data-layout-ignore", "");
+        q.appendChild(el);
+        const col = i % 6, row = Math.floor(i / 6);
+        const x = 1262 - col * 236, y = [656, 528, 400, 800][row];
+        tl.fromTo(el, { x: -320, y }, { x, y, duration: 0.6 - col * 0.045, ease: "back.out(0.8)" }, 7.6 + i * 0.125);
+      }
+      tl.fromTo("#dl-clock", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.4)" }, 9.35);
+      tl.fromTo("#dl-min", { rotation: 0, svgOrigin: "0 0" }, { rotation: 1440, duration: 2.3, ease: "none" }, 9.35);
+      tl.fromTo("#dl-hour", { rotation: 30, svgOrigin: "0 0" }, { rotation: 150, duration: 2.3, ease: "none" }, 9.35);
+      window.__timelines["dilemma"] = tl;
+    }
+  </script>
+</template>

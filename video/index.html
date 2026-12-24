@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>AI support agent with human approval: problem and solution</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* The product's own faces, installed on macOS. Elsewhere the fallbacks are used. */
+      @font-face { font-family: "Iowan"; font-weight: 700; src: local("IowanOldStyle-Bold"), local("Iowan Old Style Bold"); }
+      @font-face { font-family: "Iowan"; font-weight: 700; font-style: italic; src: local("IowanOldStyle-BoldItalic"), local("Iowan Old Style Bold Italic"); }
+      @font-face { font-family: "Avenir N"; font-weight: 500; src: local("AvenirNext-Medium"), local("Avenir Next Medium"); }
+      @font-face { font-family: "Avenir N"; font-weight: 600; src: local("AvenirNext-DemiBold"), local("Avenir Next Demi Bold"); }
+      @font-face { font-family: "Avenir N"; font-weight: 700; src: local("AvenirNext-Bold"), local("Avenir Next Bold"); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #16130f; }
+    </style>
+  </head>
+  <body>
+    <div id="main" data-composition-id="main" data-start="0" data-duration="98.5" data-width="1920" data-height="1080">
+      <div id="hook" data-composition-id="hook" data-composition-src="compositions/hook.html" data-start="0" data-duration="8.4" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="dilemma" data-composition-id="dilemma" data-composition-src="compositions/dilemma.html" data-start="8.4" data-duration="12.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="reveal" data-composition-id="reveal" data-composition-src="compositions/reveal.html" data-start="20.2" data-duration="8.2" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="machine" data-composition-id="machine" data-composition-src="compositions/machine.html" data-start="28.4" data-duration="41.4" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="proof" data-composition-id="proof" data-composition-src="compositions/proof.html" data-start="69.3" data-duration="18.2" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="close" data-composition-id="close" data-composition-src="compositions/close.html" data-start="87.0" data-duration="11.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <audio id="vo-hook1" class="clip" src="assets/voice/hook1.wav" data-start="0.5" data-duration="3.391" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-hook2" class="clip" src="assets/voice/hook2.wav" data-start="4.25" data-duration="3.459" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-dil1" class="clip" src="assets/voice/dil1.wav" data-start="8.7" data-duration="3.356" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-dil2" class="clip" src="assets/voice/dil2.wav" data-start="12.5" data-duration="2.876" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-dil3" class="clip" src="assets/voice/dil3.wav" data-start="15.8" data-duration="3.805" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-rev1" class="clip" src="assets/voice/rev1.wav" data-start="20.7" data-duration="1.826" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-rev2" class="clip" src="assets/voice/rev2.wav" data-start="23.0" data-duration="4.636" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-agent1" class="clip" src="assets/voice/agent1.wav" data-start="28.9" data-duration="2.335" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-agent2" class="clip" src="assets/voice/agent2.wav" data-start="31.7" data-duration="4.892" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-guard1" class="clip" src="assets/voice/guard1.wav" data-start="37.4" data-duration="5.742" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-guard2" class="clip" src="assets/voice/guard2.wav" data-start="43.6" data-duration="4.595" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-human1" class="clip" src="assets/voice/human1.wav" data-start="49.0" data-duration="2.78" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-human2" class="clip" src="assets/voice/human2.wav" data-start="52.2" data-duration="5.125" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-tools1" class="clip" src="assets/voice/tools1.wav" data-start="58.5" data-duration="3.812" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-tools2" class="clip" src="assets/voice/tools2.wav" data-start="62.8" data-duration="5.643" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-proof1" class="clip" src="assets/voice/proof1.wav" data-start="69.8" data-duration="7.084" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-proof2" class="clip" src="assets/voice/proof2.wav" data-start="77.5" data-duration="3.066" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-proof3" class="clip" src="assets/voice/proof3.wav" data-start="81.4" data-duration="4.785" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-close1" class="clip" src="assets/voice/close1.wav" data-start="88.85" data-duration="1.289" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo-close2" class="clip" src="assets/voice/close2.wav" data-start="90.45" data-duration="2.515" data-track-index="2" data-volume="1"></audio>
+      <audio id="music" class="clip" src="assets/music.wav" data-start="0" data-duration="98.5" data-track-index="3" data-volume="1"></audio>
+      <audio id="sfx" class="clip" src="assets/sfx.wav" data-start="0" data-duration="98.5" data-track-index="4" data-volume="1"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

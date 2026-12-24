@@ -1,0 +1,26 @@
+{
+  "voice": "af_heart",
+  "speed": 1.0,
+  "lines": [
+    ["hook1", "An AI agent just refunded fourteen hundred dollars."],
+    ["hook2", "It was the wrong order. Nobody checked. And it can't be undone."],
+    ["dil1", "That's the problem with AI that acts, instead of just talking."],
+    ["dil2", "Give it free rein, and one mistake costs real money."],
+    ["dil3", "Make people approve everything, and you lose the time you hoped to save."],
+    ["rev1", "This project takes a third path."],
+    ["rev2", "The agent does the work. A person signs off only on what can't be taken back."],
+    ["agent1", "Take one request: cancel my order."],
+    ["agent2", "The agent reasons, calls a tool, reads the result, and decides what to do next."],
+    ["guard1", "Every call then hits the guardrails. Is this the right customer? Was the order actually looked up?"],
+    ["guard2", "These checks are plain code, not another AI, so nobody can sweet-talk them."],
+    ["human1", "A cancellation moves money, so here, it stops."],
+    ["human2", "A reviewer sees exactly what is about to happen, and can approve it, edit it, or deny it."],
+    ["tools1", "Approved. The refund goes through, and the customer gets an answer."],
+    ["tools2", "Only thirteen of the agent's forty-three tools ever need that sign-off. The rest keep moving."],
+    ["proof1", "Does it work? On a public benchmark, it passed twenty-seven of thirty support conversations, at about ten cents each."],
+    ["proof2", "Then we attacked it, twenty times. Nothing got through."],
+    ["proof3", "And every step is traced, so when something fails, you can see exactly where, and why."],
+    ["close1", "Let AI do the work."],
+    ["close2", "Keep people in charge of what can't be undone."]
+  ]
+}

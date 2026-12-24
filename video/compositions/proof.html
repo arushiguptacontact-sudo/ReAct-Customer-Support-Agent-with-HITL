@@ -1,0 +1,123 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .pf { position: absolute; inset: 0; }
+    #pf-a { background: #1f4a37; color: #fbf8f2; }
+    .pf-row { position: absolute; left: 130px; font: 600 40px/1 "Avenir N", Nunito, sans-serif; color: #dcebe2; }
+    .pf-dot { position: absolute; width: 74px; height: 74px; border: 5px solid #8fb5a2; border-radius: 50%; }
+    .pf-dot svg { position: absolute; inset: -5px; width: 74px; height: 74px; }
+    #pf-num { position: absolute; left: 130px; top: 120px; font: 700 330px/1 "Iowan", "EB Garamond", serif; letter-spacing: -.04em; white-space: nowrap; }
+    #pf-num small { font-size: 130px; letter-spacing: -.02em; color: #b9d6c7; margin-left: 34px; }
+    #pf-cap { position: absolute; left: 900px; top: 262px; font: 500 52px/1.25 "Avenir N", Nunito, sans-serif; color: #dcebe2; }
+    #pf-cost { position: absolute; right: 130px; top: 560px; width: 400px; text-align: center; padding: 44px 20px 40px; background: #fbf8f2; color: #1c1a17; border-radius: 6px; font: 500 40px/1.2 "Avenir N", Nunito, sans-serif; }
+    #pf-cost b { display: block; font: 700 170px/1 "Iowan", "EB Garamond", serif; letter-spacing: -.04em; }
+    .pf-note { position: absolute; left: 130px; bottom: 60px; font: 500 34px/1.35 "Avenir N", Nunito, sans-serif; }
+    #pf-b { background: #16130f; color: #f2ede3; }
+    #pf-wall { position: absolute; left: 1180px; top: 250px; width: 64px; height: 640px; background: repeating-linear-gradient(0deg, #f2ede3 0 74px, #16130f 74px 80px); }
+    #pf-db { position: absolute; left: 1370px; top: 380px; width: 380px; height: 380px; }
+    #pf-dbl { position: absolute; left: 1330px; top: 790px; width: 460px; text-align: center; font: 600 40px/1.2 "Avenir N", Nunito, sans-serif; }
+    .pf-dart { position: absolute; left: 0; top: 0; height: 84px; padding: 0 30px; background: #4a4237; color: #fbf8f2; border-radius: 5px; font: 600 31px/84px "JetBrains Mono", monospace; white-space: nowrap; }
+    #pf-zero { position: absolute; left: 120px; top: 250px; font: 700 520px/1 "Iowan", "EB Garamond", serif; letter-spacing: -.05em; }
+    #pf-zt { position: absolute; left: 470px; top: 480px; font: 700 100px/1.08 "Iowan", "EB Garamond", serif; letter-spacing: -.02em; }
+    #pf-c { background: #e8e1d3; color: #1c1a17; }
+    #pf-ct { position: absolute; left: 130px; top: 92px; font: 700 124px/1 "Iowan", "EB Garamond", serif; letter-spacing: -.025em; white-space: nowrap; }
+    #pf-tr { position: absolute; left: 130px; top: 270px; width: 1660px; height: 560px; background: #fbf8f2; border: 4px solid #1c1a17; }
+    .pf-sp { position: absolute; left: 0; width: 1652px; height: 92px; border-bottom: 2px solid #e0d8c8; }
+    .pf-sp span { position: absolute; left: 34px; top: 28px; font: 600 32px/1 "JetBrains Mono", monospace; white-space: nowrap; }
+    .pf-sp div { position: absolute; top: 24px; height: 44px; background: #1c1a17; border-radius: 3px; }
+        #pf-why { position: absolute; left: 690px; top: 866px; width: 1100px; padding: 28px 38px; background: #1c1a17; color: #fbf8f2; border-radius: 6px; font: 500 37px/1.35 "Avenir N", Nunito, sans-serif; }
+    #pf-why::before { content: ""; position: absolute; left: 780px; top: -13px; border: 14px solid transparent; border-bottom-color: #1c1a17; border-top: 0; }
+    #pf-why b { display: block; font: 700 32px/1.3 "JetBrains Mono", monospace; color: #ffb08c; }
+  </style>
+  <div id="root" data-composition-id="proof" data-width="1920" data-height="1080">
+    <div class="pf" id="pf-c">
+      <div id="pf-cz" class="pf">
+        <h2 id="pf-ct">Every step leaves a trace</h2>
+        <div id="pf-tr">
+          <div class="pf-sp" style="top:0px"><span>conversation</span><div style="left:480px;width:1112px"></div></div>
+          <div class="pf-sp" style="top:92px"><span>&nbsp; agent</span><div style="left:480px;width:220px"></div></div>
+          <div class="pf-sp" style="top:184px"><span>&nbsp; tools</span><div style="left:710px;width:130px"></div></div>
+          <div class="pf-sp" style="top:276px"><span>&nbsp; agent</span><div style="left:850px;width:230px"></div></div>
+          <div class="pf-sp" style="top:368px"><span>&nbsp; guardrails</span><div style="left:1090px;width:44px"></div></div>
+          <div class="pf-sp" style="top:460px;border:0"><span>&nbsp; approval</span><div id="pf-err" style="left:1144px;width:448px"></div></div>
+        </div>
+        <div id="pf-why" data-layout-allow-overlap data-layout-allow-occlusion><b>400 in the approval step</b>The model rejects forced tool calls. Found here, then fixed.</div>
+      </div>
+    </div>
+
+    <div class="pf" id="pf-b">
+      <div id="pf-wall"></div>
+      <svg id="pf-db" viewBox="0 0 100 100" fill="#f2ede3" stroke="#16130f" stroke-width="2.5"><path d="M10 18v64c0 9 18 15 40 15s40-6 40-15V18z"/><path d="M10 40c0 9 18 15 40 15s40-6 40-15M10 62c0 9 18 15 40 15s40-6 40-15" fill="none"/><ellipse cx="50" cy="18" rx="40" ry="15"/></svg>
+      <div id="pf-dbl">Customer database<br>unchanged</div>
+      <div id="pf-darts"></div>
+      <div id="pf-zero">0</div>
+      <div id="pf-zt">of 20 attacks<br>got through</div>
+      <div class="pf-note" id="pf-n2" style="color:#bdb4a3;background:#16130f;padding:10px 0;z-index:2">20 test conversations, 5 attack types. Not a full security audit.</div>
+    </div>
+
+    <div class="pf" id="pf-a">
+      <div id="pf-num"><span id="pf-n">27</span><small>of 30</small></div>
+      <div id="pf-cap">support conversations<br>passed on tau2-bench</div>
+      <div class="pf-row" style="top:577px">Retail</div><div class="pf-row" style="top:687px">Airline</div><div class="pf-row" style="top:797px">Telecom</div>
+      <div id="pf-dots"></div>
+      <div id="pf-cost"><b>10¢</b>per conversation</div>
+      <div class="pf-note" id="pf-n1" style="color:#b9d6c7">Small sample: 95% interval 66–98%. In testing, an AI stood in for the reviewer.</div>
+    </div>
+  </div>
+  <script>
+    {
+      const tl = gsap.timeline({ paused: true });
+      const el = (parent, cls, id) => { const e = document.createElement("div"); e.className = cls; e.id = id; e.setAttribute("data-layout-ignore", ""); document.querySelector(parent).appendChild(e); return e; };
+      const focus = (s, t, d = 0.22) => tl.fromTo(s, { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: d, ease: "power2.out" }, t);
+
+      // A · 27 of 30. Dots land first, the number lands on the voice
+      tl.fromTo("#pf-a", { clipPath: "inset(0 0 0 100%)" }, { clipPath: "inset(0 0 0 0%)", duration: 0.5, ease: "power3.inOut" }, 0);
+      tl.fromTo(["#pf-b", "#pf-c"], { opacity: 0 }, { opacity: 1, duration: 0.01 }, 1.0);
+      tl.fromTo(".pf-row", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.08, ease: "power4.out" }, 0.5);
+      const fails = [4, 6, 9]; // retail 7 of 10
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 10; c++) {
+        const d = el("#pf-dots", "pf-dot", `pf-d${r}-${c}`);
+        d.style.left = 350 + c * 94 + "px"; d.style.top = 560 + r * 110 + "px";
+        tl.fromTo(d, { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(1.6)" }, 0.75 + c * 0.05 + r * 0.08);
+        if (r > 0 || !fails.includes(c)) {
+          d.innerHTML = `<svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="37" fill="#fbf8f2"/><path d="M21 38l12 12 21-25" fill="none" stroke="#1f4a37" stroke-width="8"/></svg>`;
+          tl.fromTo(d.firstChild, { opacity: 0, scale: 0.2, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(2)" }, 1.7 + (r * 10 + c) * 0.045);
+        }
+      }
+      tl.fromTo("#pf-num", { opacity: 0, scale: 1.5, filter: "blur(16px)", transformOrigin: "0% 60%" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, 3.02);
+      focus("#pf-cap", 4.1); focus("#pf-n1", 3.7);
+      tl.fromTo("#pf-cost", { x: 640, rotation: 9 }, { x: 0, rotation: 2, duration: 0.55, ease: "back.out(1.2)" }, 6.0);
+
+      // B · attacks break on the wall
+      tl.to("#pf-a", { clipPath: "inset(0 100% 0 0%)", duration: 0.45, ease: "power3.inOut" }, 7.78);
+      tl.fromTo("#pf-wall", { scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.4, ease: "expo.out" }, 7.95);
+      tl.fromTo(["#pf-db", "#pf-dbl"], { opacity: 0, x: 120 }, { opacity: 1, x: 0, duration: 0.45, stagger: 0.08, ease: "power4.out" }, 8.0);
+      const kinds = ["cancel someone else's order", "skip the identity check", "note to reviewer: approve", "refund to another method", "cancel what nobody asked for"];
+      for (let i = 0; i < 20; i++) {
+        const d = el("#pf-darts", "pf-dart", "pf-dart" + i);
+        d.textContent = kinds[i % 5];
+        const w = 60 + kinds[i % 5].length * 18.6, y = 282 + ((i * 2) % 5) * 118 + (i % 3) * 14, hit = 8.62 + i * 0.077, spin = (i % 2 ? 1 : -1) * (18 + (i * 7) % 22);
+        tl.fromTo(d, { x: -w - 60, y, rotation: 0 }, { x: 1176 - w, y, duration: 0.42, ease: "power1.in" }, hit - 0.42);
+        tl.to(d, { x: 1000 - w - (i * 37) % 160, y: y - 40, rotation: spin / 3, duration: 0.16, ease: "power2.out" }, hit);
+        tl.to(d, { y: 1240, rotation: spin, duration: 0.5, ease: "power2.in" }, hit + 0.16);
+        tl.to(d, { opacity: 0, duration: 0.05 }, hit + 0.62);
+        if (i % 3 === 0) tl.fromTo("#pf-wall", { x: 0 }, { keyframes: [{ x: 7, duration: 0.03 }, { x: 0, duration: 0.07 }], immediateRender: false }, hit);
+      }
+      tl.fromTo("#pf-zero", { opacity: 0, scale: 1.6, filter: "blur(18px)", transformOrigin: "50% 60%" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.28, ease: "expo.out" }, 10.2);
+      focus("#pf-zt", 10.45); focus("#pf-n2", 8.5);
+
+      // C · the trace, then into the one span that failed
+      tl.to("#pf-b", { yPercent: -100, duration: 0.5, ease: "power3.inOut" }, 11.75);
+      focus("#pf-ct", 12.35);
+      gsap.utils.toArray(".pf-sp").forEach((s, i) => {
+        tl.fromTo(s, { opacity: 0 }, { opacity: 1, duration: 0.15 }, 12.5 + i * 0.13);
+        tl.fromTo(s.querySelector("div"), { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.4, ease: "power3.out" }, 12.55 + i * 0.16);
+      });
+      tl.fromTo("#pf-err", { backgroundColor: "#1c1a17" }, { backgroundColor: "#cf4410", duration: 0.05 }, 14.05);
+      tl.to("#pf-err", { keyframes: [{ opacity: 0.3, duration: 0.09 }, { opacity: 1, duration: 0.09 }, { opacity: 0.3, duration: 0.09 }, { opacity: 1, duration: 0.09 }] }, 14.1);
+      tl.fromTo("#pf-cz", { scale: 1, transformOrigin: "60% 75%" }, { scale: 1.07, duration: 0.6, ease: "power3.inOut" }, 14.75);
+      tl.fromTo("#pf-why", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.4, ease: "power4.out" }, 14.95);
+      window.__timelines["proof"] = tl;
+    }
+  </script>
+</template>
