@@ -53,7 +53,7 @@ Interactive docs are at http://127.0.0.1:8000/docs.
 ## Known limits
 
 - Reviewers share one key, so the recorded name is not proof of who decided.
-- `/chat` has no login. Anyone who can reach it can spend model credit, so keep it on a private network.
+- `/chat` needs a login only when `CUSTOMER_ACCOUNTS` is set, as it is on the live demo. Without it, anyone who can reach `/chat` can spend model credit, so keep it on a private network.
 - Pending reviews survive a restart, but the tau2 customer database is in memory and resets.
 - Run one API process per database file.
 - Nothing notifies reviewers. Requests do not expire, except in the [Temporal version](DEPLOY.md#temporal-optional).
