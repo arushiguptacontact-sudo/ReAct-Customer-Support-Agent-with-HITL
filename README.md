@@ -6,7 +6,7 @@ It is evaluated on [tau2-bench](https://github.com/sierra-research/tau2-bench), 
 
 **Results:** 27 of 30 benchmark conversations passed (90%, 95% interval 66% to 98%) at about $0.10 each, and all 20 attack conversations were stopped. See [Results](#results).
 
-**Video:** [the problem and the solution in 98 seconds](https://drive.google.com/file/d/1Ej6EPwTbVqrYj19bBRgqSvhcEUTJFeNi/view).
+**Videos:** [the problem and the solution](https://drive.google.com/file/d/1Ej6EPwTbVqrYj19bBRgqSvhcEUTJFeNi/view) (1:38), then the [full demo](https://drive.google.com/file/d/1xFRHvYJgA3IvTYQbVtH0lM69zEg8fCic/view) (2:29): one request approved and one denied.
 
 **Live demo:** [support-agent-iiot5rc5ja-uc.a.run.app](https://support-agent-iiot5rc5ja-uc.a.run.app). Anyone can open the pages, but chatting needs a customer login and the [review desk](https://support-agent-iiot5rc5ja-uc.a.run.app/review) needs a reviewer key. The [screenshots](#the-ui) show both in use.
 
